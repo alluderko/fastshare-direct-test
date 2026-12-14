@@ -5,12 +5,7 @@ public final class Checks {
     static void check(boolean b){if(!b)throw new AssertionError();}
     public static void main(String[] args)throws Exception{
         String fake="aaaaaaaaaaaaaaa1";
-        check(Fast.parseSession("{\"user\":{\"hash\":\""+fake+"\"}}").equals(fake));
-        for(String body:new String[]{"{}","{\"user\":{}}","{\"user\":{\"hash\":\"abc;defghijklmnop\"}}"}){
-            try{Fast.parseSession(body);throw new AssertionError();}
-            catch(Fast.Problem expected){}
-        }
-        check(new String(Fast.encode("a+b","t&= ?"),"UTF-8").equals("login=a%2Bb&password=t%26%3D+%3F"));
+        LoginChecks.run();
         String url="https://data1.fastshare.cloud/download.php?id=12345678";
         check(Fast.allowed(url));
         for(String bad:new String[]{"http://data.fastshare.cz/download.php?id=4",url+"&extra=1",

@@ -6,7 +6,7 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
 final class Fast {
-    static final String LOGIN="https://fastshare.cz/api/api_kodi.php?process=login";
+    static final String LOGIN="https://fastshare.cloud/sql.php";
     static final class Problem extends IOException {
         final String display;
         Problem(String text){super(text);display=text;}
@@ -23,44 +23,71 @@ final class Fast {
     static boolean validSession(String token){
         return token!=null && token.matches("[a-zA-Z0-9._~+/=-]{12,512}");
     }
-    static String parseSession(String text)throws Exception{
-        JSONObject obj=new JSONObject(text);
-        JSONObject user=obj.optJSONObject("user");
-        String hash=user==null?null:user.optString("hash","");
-        if(!validSession(hash))throw new Problem("FastShare nevydal reláciu. Over účet. Server nemusí podporovať prihlásenie cez POST.");
-        return hash;
-    }
     static byte[] encode(String user,String pass)throws Exception{
-        return ("login="+URLEncoder.encode(user,"UTF-8")+"&password="+URLEncoder.encode(pass,"UTF-8")).getBytes("UTF-8");
+        return ("login="+URLEncoder.encode(user,"UTF-8")+"&heslo="+URLEncoder.encode(pass,"UTF-8")).getBytes("UTF-8");
     }
     static String login(String user,String pass)throws Exception{
-        HttpsURLConnection c=(HttpsURLConnection)new URL(LOGIN).openConnection();
-        c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(10000);
+        // Only submit on explicit confirmation in the TV dialog. The mobile UI
+        // has no credential fields, no access to this method and no session API.
+        return submit((HttpsURLConnection)new URL(LOGIN).openConnection(),user,pass);
+    }
+    static String submit(HttpsURLConnection c,String user,String pass)throws Exception{
+        if(!LOGIN.equals(c.getURL().toExternalForm()))throw new Problem("W00 · Neplatná adresa formulára.");
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(8000);c.setReadTimeout(12000);
         c.setRequestMethod("POST");c.setDoOutput(true);c.setUseCaches(false);
-        c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");
-        c.setRequestProperty("Accept","application/json");
+        c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");
+        c.setRequestProperty("Referer","https://fastshare.cloud/login");
+        c.setRequestProperty("Origin","https://fastshare.cloud");
         c.setRequestProperty("Cache-Control","no-store");
         byte[] body=encode(user,pass);
         try{
             c.setFixedLengthStreamingMode(body.length);
             try(OutputStream out=c.getOutputStream()){out.write(body);}
-            int code=c.getResponseCode();
-            if(code!=200)throw new Problem("Prihlásenie cez POST · HTTP "+code+". Údaje sa neuložili.");
-            ByteArrayOutputStream data=new ByteArrayOutputStream();
-            try(InputStream in=c.getInputStream()){
-                byte[] buf=new byte[2048];int n;
-                while((n=in.read(buf))!=-1){
-                    if(data.size()+n>65536)throw new Problem("Neočakávaná odpoveď FastShare.");
-                    data.write(buf,0,n);
-                }
-            }
-            return parseSession(data.toString("UTF-8"));
+            int status=c.getResponseCode();
+            return webSession(status,c.getHeaderFields());
         }finally{Arrays.fill(body,(byte)0);c.disconnect();}
     }
+    // Process only the response to our own first-party POST, never browser
+    // storage. A redirect, session ID or HTTP 200 alone isn't authentication.
+    static String webSession(int status,Map<String,List<String>> fields)throws Problem{
+        if(status!=200 && status!=302 && status!=303){
+            if(status==429)throw new Problem("W29 · HTTP 429. Skús to až neskôr.");
+            throw new Problem("W01 · HTTP "+status+". FastShare neprijal požiadavku. Relácia sa neuložila.");
+        }
+        String result=null;
+        boolean present=false,wrongScope=false;
+        for(Map.Entry<String,List<String>> entry:fields.entrySet()){
+            if(!"Set-Cookie".equalsIgnoreCase(entry.getKey()) || entry.getValue()==null)continue;
+            for(String raw:entry.getValue()){
+                if(raw==null||raw.length()>8192)continue;
+                List<HttpCookie> parsed;
+                try{parsed=HttpCookie.parse(raw);}catch(IllegalArgumentException ex){continue;}
+                for(HttpCookie cookie:parsed){
+                    if(!"FASTSHARE".equals(cookie.getName()))continue;
+                    present=true;
+                    String domain=cookie.getDomain(),path=cookie.getPath();
+                    if(!("fastshare.cloud".equalsIgnoreCase(domain)||".fastshare.cloud".equalsIgnoreCase(domain))
+                        ||(path!=null&&!"/".equals(path)&&!"/download.php".equals(path))){
+                        wrongScope=true;continue;
+                    }
+                    String v=cookie.getValue();
+                    if(cookie.hasExpired()||cookie.getMaxAge()==0||!validSession(v))continue;
+                    if(result!=null&&!result.equals(v))throw new Problem("W05 · FastShare vrátil nejednoznačnú reláciu.");
+                    result=v;
+                }
+            }
+        }
+        if(result!=null)return result;
+        if(wrongScope)throw new Problem("W04 · Relácia neplatí pre servery s videom.");
+        if(present)throw new Problem("W03 · Neplatná alebo ukončená relácia.");
+        throw new Problem("W02 · HTTP "+status+". FastShare nevrátil reláciu pre prehrávanie.");
+    }
+
     static boolean dataHost(URI u){
         String host=u.getHost();
         return "https".equals(u.getScheme())&&u.getRawUserInfo()==null&&u.getPort()==-1&&u.getFragment()==null&&
-            host!=null&&host.matches("data[0-9]{0,3}\\.fastshare\\.(cloud|cz)");
+            host!=null&&host.matches("data[0-9]{0,3}\\.fastshare\\.cloud");
     }
     static boolean allowed(String raw){
         try{
