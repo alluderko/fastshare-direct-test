@@ -1,0 +1,8 @@
+{
+  "name": "FastShare Direct V10",
+  "description": "Test QR, lokálnych nastavení a vyhľadávania. Bez prihlásenia a prehrávania.",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v10/plugins.json"
+  ]
+}

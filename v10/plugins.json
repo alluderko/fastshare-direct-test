@@ -1,0 +1,19 @@
+[
+  {
+    "name": "FastShare Direct V10",
+    "internalName": "FastShareDirectV10",
+    "version": 10,
+    "description": "Test QR, lokálnych nastavení a vyhľadávania. Bez prihlásenia a prehrávania.",
+    "status": 1,
+    "apiVersion": 1,
+    "authors": [
+      "FastShare Direct"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries"
+    ],
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v10/FastShareDirect-v10.cs3",
+    "fileSize": 23055
+  }
+]

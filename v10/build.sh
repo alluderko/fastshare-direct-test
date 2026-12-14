@@ -1,0 +1,29 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+D="${FSD_DEPS:-../deps}"
+B=build
+rm -rf "$B"
+mkdir -p "$B"/{abi,classes,dex,test}
+CP="$D/android.jar:$D/json.jar:$D/kotlin.jar"
+java com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options -cp "$CP" -d "$B/abi" abi/*.java
+python3 - <<'PY'
+import re,json
+s=open('src/page.html').read()
+s=re.sub(r'{{(\w+)}}',lambda m:'" + '+m[1]+' + "',json.dumps(s,ensure_ascii=False))
+open('build/Page.java','w').write('''package sk.fsd.v10;
+class Page {
+ static String html(String marker,boolean filter,String msg,String query,String results){
+ String checked=filter?"checked":"";
+ return '''+s+''';
+ }
+}''')
+PY
+java com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options -encoding UTF-8 -cp "$CP:$B/abi" -d "$B/classes" third-party/qr/*.java src/*.java "$B/Page.java"
+java -cp "$D/kotlin.jar:$D/compiler/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 1.8 -Xno-param-assertions -Xno-call-assertions -classpath "$CP:$B/abi:$B/classes" -d "$B/classes" src/FastShare.kt
+(cd "$B/classes" && zip -q -r ../src.jar . -i '*.class')
+java -cp "$D/r8.jar" com.android.tools.r8.D8 --min-api 26 --release --lib "$D/android.jar" --classpath "$D/kotlin.jar" --classpath "$B/abi" --output "$B/dex" "$B/src.jar"
+java com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options -encoding UTF-8 -cp "$B/classes:$CP" -d "$B/test" tests/*.java
+java -cp "$B/test:$B/classes:$D/json.jar" sk.fsd.v10.Test
+python3 pack.py
+
