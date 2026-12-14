@@ -1,0 +1,27 @@
+{
+  "name": "FastShare Direct v0.2.4",
+  "version": "0.2.4",
+  "scrapers": [
+    {
+      "id": "fastshare-direct-v024",
+      "name": "FastShare Direct V7",
+      "description": "Diagnostika oficialneho API Kodi",
+      "version": "0.2.4",
+      "author": "FastShare Direct",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fastshare-v024.js",
+      "enabled": true,
+      "contentLanguage": [
+        "sk",
+        "cs"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "supportsExternalPlayer": true
+    }
+  ]
+}
