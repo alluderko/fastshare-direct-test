@@ -1,0 +1,28 @@
+{
+  "name": "FastShare Direct v0.2.5",
+  "version": "0.2.5",
+  "scrapers": [
+    {
+      "id": "fastshare-direct-v025",
+      "name": "FastShare Direct V8",
+      "description": "Diagnostika metadat a lokalnych nastaveni",
+      "version": "0.2.5",
+      "author": "FastShare Direct",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fastshare-v025.js",
+      "enabled": true,
+      "contentLanguage": [
+        "sk",
+        "cs"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "supportsExternalPlayer": true,
+      "hasSettings": true
+    }
+  ]
+}
