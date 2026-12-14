@@ -1,0 +1,27 @@
+{
+  "name": "FastShare Direct v0.2.1",
+  "version": "0.2.1",
+  "scrapers": [
+    {
+      "id": "fastshare-direct-v021",
+      "name": "FastShare Direct V4",
+      "description": "Diagnostika konfiguracie: Raw a GitHub API",
+      "version": "0.2.1",
+      "author": "FastShare Direct",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fastshare-v021.js",
+      "enabled": true,
+      "contentLanguage": [
+        "sk",
+        "cs"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "supportsExternalPlayer": true
+    }
+  ]
+}
