@@ -1,16 +1,16 @@
 
 {
-  "name": "FastShare Direct",
-  "version": "0.1.1",
+  "name": "FastShare Direct v0.1.2",
+  "version": "0.1.2",
   "scrapers": [
     {
-      "id": "fastshare-direct-diagnostic",
-      "name": "FastShare Direct TEST",
-      "description": "Diagnostika FastShare",
-      "version": "0.1.1",
+      "id": "fastshare-direct-diagnostic-v2",
+      "name": "FastShare Direct TEST V2",
+      "description": "Diagnostika FastShare V2",
+      "version": "0.1.2",
       "author": "FastShare Direct",
       "supportedTypes": ["movie", "tv"],
-      "filename": "providers/diagnostic.js",
+      "filename": "providers/diagnostic-v2.js",
       "enabled": true,
       "contentLanguage": ["sk", "cs"],
       "formats": ["mp4"],
