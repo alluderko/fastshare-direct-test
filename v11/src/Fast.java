@@ -72,7 +72,14 @@ final class Fast {
         }catch(Exception e){return false;}
     }
     static final class Video {
-        final String title,url; final long bytes;
-        Video(String title,String url,long bytes){this.title=title;this.url=url;this.bytes=bytes;}
+        final String title,url; final long bytes,seconds;
+        Video(String title,String url,long bytes){this(title,url,bytes,0);}
+        Video(String title,String url,long bytes,long seconds){
+            this.title=title;this.url=url;this.bytes=bytes;this.seconds=seconds;
+        }
+        String bitrate(){
+            if(bytes<=0||seconds<=0)return "";
+            return String.format(Locale.ROOT,"%.1f Mb/s",bytes*8.0/seconds/1000000.0);
+        }
     }
 }

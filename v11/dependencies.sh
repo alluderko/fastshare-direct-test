@@ -17,4 +17,8 @@ fetch compiler/script.jar "$M/org/jetbrains/kotlin/kotlin-script-runtime/2.3.0/k
 fetch compiler/daemon.jar "$M/org/jetbrains/kotlin/kotlin-daemon-embeddable/2.3.0/kotlin-daemon-embeddable-2.3.0.jar"
 fetch compiler/annotations.jar "$M/org/jetbrains/annotations/13.0/annotations-13.0.jar"
 fetch compiler/coroutines.jar "$M/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar"
+mkdir -p "$D/media3"
+for m in common datasource exoplayer extractor; do
+  fetch "media3/$m.aar" "https://dl.google.com/dl/android/maven2/androidx/media3/media3-$m/1.8.0/media3-$m-1.8.0.aar"
+done
 (cd "$D" && sha256sum -c -) < dependencies.sha256

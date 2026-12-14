@@ -51,11 +51,14 @@ final class Search {
             rows.append("<li>").append(escape(name)).append("<small>").append(escape(res));
             if(bytes>0)rows.append(String.format(Locale.US," · %.2f GB",bytes/1e9));
             if(time>0)rows.append(" · ").append(time/60).append(" min");
-            rows.append("</small>");
+
             String url=f.optString("download_url","");
+            Fast.Video candidate=new Fast.Video(name,url,bytes,time);
+            if(!candidate.bitrate().isEmpty())rows.append(" · priemer ").append(candidate.bitrate());
+            rows.append("</small>");
             if(Fast.allowed(url)&&choices.size()<200){
                 String key=Local.randomId(12);
-                choices.put(key,new Fast.Video(name,url,bytes));
+                choices.put(key,candidate);
                 rows.append("<form method=post><input type=hidden name=action value=choose><button name=key value='").append(key).append("'>Vybrať na TV</button></form>");
             }
             rows.append("</li>");

@@ -61,7 +61,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.2").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.3").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -80,7 +80,7 @@ final class Panel {
         TextView info=new TextView(a);
         info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.2").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.3").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -109,7 +109,7 @@ final class Panel {
         return box;
     }
     static final java.util.concurrent.atomic.AtomicBoolean opening=new java.util.concurrent.atomic.AtomicBoolean();
-    static void launch(Activity a,Vault vault,Dialog d,Fast.Video video,boolean filter){
+    static void launch(Activity a,Vault vault,Dialog d,Fast.Video video,boolean filter,boolean exo){
         if(!opening.compareAndSet(false,true))return;
         if(video.url.equals(Reader.DEMO))Toast.makeText(a,"Načítavam ukážku…",Toast.LENGTH_SHORT).show();
         new Thread(()->{
@@ -119,9 +119,13 @@ final class Panel {
                 if(session==null)reader.bufferDemo();
                 ui.post(()->{
                     if(!active(a)||!d.isShowing()){reader.close();return;}
-                    d.dismiss();
-                    try{new Player(a,reader,filter).show();}
-                    catch(Exception e){reader.close();error(a,"TV nedokázala otvoriť prehrávač.");}
+                    try{
+                        if(exo)new ExoWindow(a,reader,filter).show();
+                        else new Player(a,reader,filter).show();
+                    }catch(Exception|LinkageError e){
+                        new Thread(reader::close,"FSD11-open-close").start();
+                        error(a,"E00 · TV nedokázala otvoriť prehrávač. Skús voľbu Android.");
+                    }
                 });
             }catch(Exception e){ui.post(()->{if(d.isShowing())error(a,Fast.message(e));});}finally{opening.set(false);}
         },"FSD11-open").start();
@@ -148,7 +152,7 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.2");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.3");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));
@@ -170,14 +174,15 @@ final class Panel {
                             try{vault.forget();}catch(Exception e){ui.post(()->error(a,"Odstránenie sa nepodarilo."));}
                         }).start()).show();
                 });
-                demo.setOnClickListener(v->launch(a,vault,d,new Fast.Video("Ukážka",Reader.DEMO,-1),false));
+                demo.setOnClickListener(v->launch(a,vault,d,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
                 play.setOnClickListener(v->{
                     Fast.Video selected=prefs.pending;
                     if(selected==null){error(a,"Naskenuj QR kód a vyber súbor.");return;}
                     if(!vault.saved()){child[0]=login(a,vault,d);return;}
                     child[0]=new AlertDialog.Builder(a).setTitle("Prehrať na TV?").setMessage(selected.title+
                         "\n\nPrehrávanie môže čerpať kredit FastShare.").setNegativeButton("Zrušiť",null)
-                        .setPositiveButton("Prehrať",(x,y)->launch(a,vault,d,selected,prefs.filter())).show();
+                        .setNeutralButton("Android",(x,y)->launch(a,vault,d,selected,prefs.filter(),false))
+                        .setPositiveButton("ExoPlayer",(x,y)->launch(a,vault,d,selected,prefs.filter(),true)).show();
                 });
                 d.setContentView(root);
                 final long until=SystemClock.elapsedRealtime()+240000;
