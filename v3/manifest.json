@@ -1,0 +1,27 @@
+{
+  "name": "FastShare Direct v0.2.0",
+  "version": "0.2.0",
+  "scrapers": [
+    {
+      "id": "fastshare-direct-v020",
+      "name": "FastShare Direct V3",
+      "description": "API a konfiguracia - diagnostika",
+      "version": "0.2.0",
+      "author": "FastShare Direct",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fastshare-v020.js",
+      "enabled": true,
+      "contentLanguage": [
+        "sk",
+        "cs"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "supportsExternalPlayer": true
+    }
+  ]
+}
