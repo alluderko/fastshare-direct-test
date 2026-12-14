@@ -1,0 +1,27 @@
+{
+  "name": "FastShare Direct v0.2.3",
+  "version": "0.2.3",
+  "scrapers": [
+    {
+      "id": "fastshare-direct-v023",
+      "name": "FastShare Direct V6",
+      "description": "Diagnostika domen a vyhladavania",
+      "version": "0.2.3",
+      "author": "FastShare Direct",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fastshare-v023.js",
+      "enabled": true,
+      "contentLanguage": [
+        "sk",
+        "cs"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "supportsExternalPlayer": true
+    }
+  ]
+}
