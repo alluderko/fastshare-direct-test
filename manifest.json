@@ -1,0 +1,15 @@
+[
+  {
+    "id": "fastshare-direct-diagnostic",
+    "name": "FastShare Direct - diagnostika",
+    "description": "Test lokalneho JS a dostupnosti FastShare bez prihlasenia.",
+    "version": "0.1.0",
+    "author": "FastShare Direct test",
+    "supportedTypes": ["movie", "tv"],
+    "filename": "providers/diagnostic.js",
+    "enabled": false,
+    "contentLanguage": ["sk"],
+    "formats": ["mp4"],
+    "supportsExternalPlayer": true
+  }
+]
