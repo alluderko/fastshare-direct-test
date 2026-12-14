@@ -1,0 +1,28 @@
+{
+  "name": "FastShare Direct v0.2.6",
+  "version": "0.2.6",
+  "scrapers": [
+    {
+      "id": "fastshare-direct-v026",
+      "name": "FastShare Direct V9",
+      "description": "Buduce nativne nastavenia - bez skutocnych prihlasovacich udajov",
+      "version": "0.2.6",
+      "author": "FastShare Direct",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/fastshare-v026.js",
+      "enabled": true,
+      "contentLanguage": [
+        "sk",
+        "cs"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "supportsExternalPlayer": true,
+      "hasSettings": true
+    }
+  ]
+}
