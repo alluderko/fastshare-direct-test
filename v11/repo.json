@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V11.3",
-  "description": "V11.3 · ExoPlayer, načítavanie dopredu a diagnostika videa.",
+  "name": "FastShare Direct V11.4",
+  "description": "V11.4 · Voliteľné zdroje na kartách Nuvia a prehrávanie na TV.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

@@ -27,6 +27,13 @@ final class Panel {
             ok=existed || store.edit().putString("id",marker).commit();
         }
         public String marker(){return marker;}
+        String report(){return store.getString("cardStatus","C0 · čakám na výber titulu");}
+        void report(String text){if(cards())store.edit().putString("cardStatus",text).apply();}
+        boolean cards(){return store.getBoolean("cards",false);}
+        void cards(boolean enable){
+            store.edit().putBoolean("cards",enable).remove("cardStatus").apply();
+            if(!enable)Bridge.stop();
+        }
         public boolean filter(){return store.getBoolean("filter",true);}
         public boolean save(boolean value){return store.edit().putBoolean("filter",value).commit();}
     }
@@ -61,7 +68,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.3").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.4").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -80,7 +87,7 @@ final class Panel {
         TextView info=new TextView(a);
         info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.3").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.4").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -152,26 +159,33 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.3");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.4");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));
                 TextView file=new TextView(a);file.setTextSize(0,h*.029f);file.setMaxLines(2);file.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 file.setTextColor(0xff89dfc9);right.addView(file,-1,(int)(h*.085));
-                Button account=new Button(a),play=new Button(a),demo=new Button(a),close=new Button(a);
-                for(Button b:new Button[]{account,play,demo,close}){
+                Button cards=new Button(a),account=new Button(a),play=new Button(a),demo=new Button(a),close=new Button(a);
+                for(Button b:new Button[]{account,cards,play,demo,close}){
                     b.setTextSize(0,h*.026f);b.setAllCaps(false);b.setPadding(8,0,8,0);
-                    right.addView(b,-1,(int)(h*.095));
+                    right.addView(b,-1,(int)(h*.088));
                 }
                 play.setText("Prehrať výber z mobilu");demo.setText("Skúsiť ukážku bez účtu");close.setText("Zavrieť");
                 close.setOnClickListener(v->d.dismiss());
                 final Dialog[] child={null};
+                cards.setOnClickListener(v->{
+                    if(prefs.cards()){prefs.cards(false);return;}
+                    if(!vault.saved()){child[0]=login(a,vault,d);return;}
+                    child[0]=new AlertDialog.Builder(a).setTitle("Zapnúť zdroje v Nuviu?")
+                        .setMessage("Pri vyhľadávaní zdrojov odošle TV názov na FastShare. Prehrávanie aj prednačítanie môžu čerpať kredit. Na kartách sa filter RU/UA riadi iba výslovným označením v názve. Zvuk si vyberieš v Nuviu.")
+                        .setNegativeButton("Späť",null).setPositiveButton("Zapnúť",(x,y)->prefs.cards(true)).show();
+                });
                 account.setOnClickListener(v->{
                     if(!vault.saved()){child[0]=login(a,vault,d);return;}
                     child[0]=new AlertDialog.Builder(a).setTitle("Odstrániť reláciu z boxu?")
                         .setMessage("Pri ďalšom prehrávaní z FastShare sa bude treba prihlásiť znova.")
                         .setNegativeButton("Späť",null).setPositiveButton("Odstrániť",(x,y)->new Thread(()->{
-                            try{vault.forget();}catch(Exception e){ui.post(()->error(a,"Odstránenie sa nepodarilo."));}
+                            try{prefs.cards(false);vault.forget();}catch(Exception e){ui.post(()->error(a,"Odstránenie sa nepodarilo."));}
                         }).start()).show();
                 });
                 demo.setOnClickListener(v->launch(a,vault,d,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
@@ -195,9 +209,10 @@ final class Panel {
                         "Naskenuj QR na domácej Wi-Fi a vyber video.\nQR platí ešte "+(left/60)+":"+String.format(Locale.ROOT,"%02d",left%60);
                     status.setText("\n"+msg+"\nBox "+prefs.marker()+"   ·   Filter "+(prefs.filter()?"zapnutý":"vypnutý")+
                         "\n"+(session?"Relácia uložená":"Prihlásenie iba na TV"));
+                    cards.setText(prefs.cards()?"Zdroje v Nuviu · zapnuté":"Zapnúť zdroje v Nuviu");
                     account.setText(session?"Odstrániť reláciu":"Prihlásiť do FastShare");
                     Fast.Video video=prefs.pending;
-                    file.setText(video==null?"Zatiaľ nie je vybrané video.":video.title);
+                    file.setText(video!=null?video.title:prefs.cards()?prefs.report():"Zatiaľ nie je vybrané video.");
                     if(left<=0&&web!=null&&root.getChildAt(0) instanceof ImageView)root.getChildAt(0).setVisibility(View.INVISIBLE);
                     ui.postDelayed(this,800);
                 }};

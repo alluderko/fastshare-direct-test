@@ -3,22 +3,90 @@ package sk.fsd.v11
 import android.content.Context
 import com.lagradost.cloudstream3.plugins.Plugin
 import com.lagradost.cloudstream3.metaproviders.TmdbProvider
+import com.lagradost.cloudstream3.MovieLoadResponse
+import com.lagradost.cloudstream3.TvSeriesLoadResponse
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
 
 class FastShare : Plugin() {
     override fun load(ctx: Context) {
-        registerMainAPI(Probe())
+        registerMainAPI(Probe(ctx.applicationContext))
     }
 }
 
-// Nuvio TV 1.1.1's Test calls loadLinks directly. Normal playback first calls
-// load(). Returning null keeps the pairing prompt out of normal film browsing.
-class Probe : TmdbProvider() {
-    override fun getName() = "FastShare Direct V11.3"
-    override fun load(url: String?, c: Continuation<*>?): Any? = null
+class Probe(private val context: Context) : TmdbProvider() {
+    override fun getName() = "FastShare Direct V11.4"
+    override fun getUseMetaLoadResponse() = true
+
+    private fun tag(value: Any?): Any? {
+        when (value) {
+            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration)
+            is TvSeriesLoadResponse -> for (ep in value.episodes) {
+                ep.data = if (ep.season != null && ep.episode != null)
+                    Cards.encode(value.name, null, ep.season, ep.episode) else "FSD14:"
+            }
+            else -> { Panel.Pref(context).report("C2 · chýbajú údaje o titule");return null }
+        }
+        Panel.Pref(context).report("C3 · titul načítaný")
+        return value
+    }
+
+    // Only the normal Nuvio path calls load. Its second input is a TMDB URL.
+    // Decorate both immediate and suspended results before the host picks an episode.
+    @Suppress("UNCHECKED_CAST")
+    override fun load(url: String?, c: Continuation<*>?): Any? {
+        if (url == null || c == null || !url.matches(Regex("https://www\\.themoviedb\\.org/(movie|tv)/[0-9]{1,10}"))) return null
+        if (!Panel.Pref(context).cards() || !Vault(context).saved()) return null
+        Panel.Pref(context).report("C1 · načítanie titulu z TMDB")
+        val wrapped = object : Continuation<Any?> {
+            override val context = c.context
+            override fun resumeWith(result: Result<Any?>) {
+                (c as Continuation<Any?>).resumeWith(result.mapCatching { tag(it) })
+            }
+        }
+        val value = super.load(url, wrapped)
+        return if (value === COROUTINE_SUSPENDED) value else tag(value)
+    }
+
+    @Suppress("UNCHECKED_CAST")
     override fun loadLinks(data: String?, cast: Boolean, sub: Function1<*, *>?,
                            link: Function1<*, *>?, c: Continuation<*>?): Any {
-        Panel.open()
-        return false // The test panel owns playback. Do not generate fake stream cards.
+        if (cast) return false
+        if (data == null || !data.startsWith("FSD14:")) {
+            Panel.open()
+            return false
+        }
+        val prefs = Panel.Pref(context)
+        val vault = Vault(context)
+        if (link == null || !prefs.cards() || !vault.saved()) return false
+        var count = 0
+        try {
+            prefs.report("C4 · vyhľadávanie na FastShare")
+            val t = Cards.Target(data)
+            var picks = Cards.select(t, Search.fetch(t.query()), prefs.filter())
+            if (picks.isEmpty() && t.episode >= 0 && prefs.cards()) {
+                picks = Cards.select(t, Search.fetch(t.title), prefs.filter())
+            }
+            if (picks.isEmpty()) prefs.report("C5 · bez zhody na FastShare")
+            if (picks.isEmpty() || !prefs.cards() || !vault.saved()) return false
+            prefs.report("C6 · príprava zdrojov")
+            val bridge = Bridge.obtain { file ->
+                if (!prefs.cards() || !vault.saved()) throw java.io.IOException()
+                Reader(file, vault.read())
+            }
+            for (p in picks) {
+                val local = bridge.add(p.video)
+                val entry = ExtractorLink("FastShare", p.label, local, "", p.quality,
+                    ExtractorLinkType.VIDEO, emptyMap(), null)
+                (link as Function1<ExtractorLink, *>).invoke(entry)
+                count++
+            }
+        } catch (_: Exception) {
+            // Keep the last stage code. Never propagate URLs, account headers or raw service responses.
+        }
+        if (count > 0) prefs.report("C7 · počet zdrojov pre Nuvio · "+count)
+        return count > 0
     }
 }

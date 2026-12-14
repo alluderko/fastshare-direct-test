@@ -12,6 +12,10 @@ final class Search {
                    .replace("\"","&quot;").replace("'","&#39;");
     }
     static String search(String q, boolean filter, Map<String,Fast.Video> choices) throws Exception {
+        try{return render(fetch(q),filter,choices);}
+        catch(Fast.Problem e){return "<h2>"+escape(e.display)+"</h2>";}
+    }
+    static String fetch(String q)throws Exception{
         URL url=new URL("https://fastshare.cz/api/api_kodi.php?process=search&pagination=200&term="+URLEncoder.encode(q,"UTF-8")+"&adult=false");
         HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
         c.setConnectTimeout(5000); c.setReadTimeout(6000); c.setUseCaches(false);
@@ -19,7 +23,7 @@ final class Search {
         c.setRequestProperty("Accept","application/json");
         try {
             int code=c.getResponseCode();
-            if (code!=200) return "<h2>FastShare vrátil HTTP "+code+"</h2>";
+            if (code!=200) throw new Fast.Problem("FastShare vrátil HTTP "+code);
             ByteArrayOutputStream data=new ByteArrayOutputStream();
             try(InputStream in=c.getInputStream()){
                 byte[] buf=new byte[8192]; int n;
@@ -28,7 +32,7 @@ final class Search {
                     data.write(buf,0,n);
                 }
             }
-            return render(data.toString("UTF-8"),filter,choices);
+            return data.toString("UTF-8");
         } finally { c.disconnect(); }
     }
     static String render(String raw, boolean filter, Map<String,Fast.Video> choices) throws Exception {

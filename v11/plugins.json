@@ -1,9 +1,9 @@
 [
   {
-    "name": "FastShare Direct V11.3",
+    "name": "FastShare Direct V11.4",
     "internalName": "FastShareDirectV11",
-    "version": 113,
-    "description": "V11.3 · ExoPlayer, načítavanie dopredu a diagnostika videa.",
+    "version": 114,
+    "description": "V11.4 · Voliteľné zdroje na kartách Nuvia a prehrávanie na TV.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.3.cs3",
-    "fileSize": 46910
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.4.cs3",
+    "fileSize": 55394
   }
 ]
