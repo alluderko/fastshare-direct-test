@@ -1,0 +1,8 @@
+{
+  "name": "FastShare Direct V11",
+  "description": "Test prihlásenia na TV, výberu mobilom a prehrávania v doplnku.",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"
+  ]
+}

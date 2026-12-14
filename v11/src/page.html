@@ -1,0 +1,25 @@
+<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastShare Direct · V11</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0b111c;color:#f6f7fc;font:16px/1.48 system-ui,sans-serif;max-width:620px;padding:24px 18px}
+header,label,form div{display:flex;align-items:center;gap:12px}header{justify-content:space-between;font-size:13px;font-weight:650;color:#70e1c0}
+b{color:#c7d4ff;letter-spacing:1px}h1{font-size:30px;letter-spacing:-1px;margin:17px 0 0}p{color:#b4c3d6;margin:6px 0 16px;font-size:14px}
+section{padding:18px;border:1px solid #29384b;background:#141e2e;border-radius:20px;margin-top:16px}
+h2{font-size:19px;margin:0 0 12px}label{font-weight:550;align-items:flex-start}input,button{font:inherit;border:0;border-radius:12px;padding:12px;width:100%;min-width:0}
+input{background:#0b111c;color:white;border:1px solid #394961}input[type=checkbox]{accent-color:#74e9c2;width:22px;height:22px;flex-shrink:0;margin:2px 0}
+button{color:#001d20;font-weight:650;background:#74e9c2}div button{width:auto}ol{list-style:none;padding:0}
+li{overflow-wrap:anywhere;padding:12px 0;border-top:1px solid #29384b;font-size:14px}small{display:block;color:#9bb2f4;margin-top:5px;font-size:13px}
+aside{color:#74e9c2;font-weight:600;margin-top:12px}aside:empty{display:none}
+li button{padding:9px;margin:9px 0 0;background:#233749;color:#90f4d2} div button{flex-shrink:0} details{margin-top:16px}summary{cursor:pointer;color:#97acd9}</style>
+<header>● &nbsp; NUVIO TV &nbsp; / &nbsp; V11 <b>BOX · {{marker}}</b></header>
+<h1>FastShare Direct</h1>
+<p>Prihlás sa iba na TV. Na mobile vyber video a spustenie potvrď ovládačom. QR kód platí 4 minúty.</p>
+<aside role="status">{{msg}}</aside>
+<details><summary>Filter zvukových stôp</summary><section>
+<form method="post"><input type="hidden" name="action" value="save"><label><input type="checkbox" name="filter" value="1" {{checked}}>Skryť videá, ktoré majú len RU alebo UA zvuk</label>
+<p>SK + RU aj EN + UA zostanú. Pri nejasnom označení video ponecháme. V teste čítame len výslovné označenia v názve, napr. [Audio: RU only].</p>
+<button>Uložiť v TV boxe</button></form></section></details>
+<section><h2>Nájsť video</h2>
+<form method="post"><input type="hidden" name="action" value="search"><div><input name="q" placeholder="Názov videa" value="{{query}}" required maxlength="70" aria-label="Názov videa"><button>Hľadať</button></div></form>
+<p>TV box odošle názov na FastShare. V tejto stránke nikdy nezadávaj heslo.</p>
+{{results}}</section></html>

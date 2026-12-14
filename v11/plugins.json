@@ -1,0 +1,19 @@
+[
+  {
+    "name": "FastShare Direct V11",
+    "internalName": "FastShareDirectV11",
+    "version": 11,
+    "description": "Test prihlásenia na TV, výberu mobilom a prehrávania v doplnku.",
+    "status": 1,
+    "apiVersion": 1,
+    "authors": [
+      "FastShare Direct"
+    ],
+    "tvTypes": [
+      "Movie",
+      "TvSeries"
+    ],
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.cs3",
+    "fileSize": 37263
+  }
+]
