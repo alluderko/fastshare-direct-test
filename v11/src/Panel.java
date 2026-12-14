@@ -61,7 +61,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.1").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.2").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -80,11 +80,12 @@ final class Panel {
         TextView info=new TextView(a);
         info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.1").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.2").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        box.setOnDismissListener(x->{login.setText("");pass.setText("");});
+        final java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
+        box.setOnDismissListener(x->{cancelled.set(true);login.setText("");pass.setText("");});
         box.show();
         box.getButton(-1).setOnClickListener(v->{
             final String user=login.getText().toString().trim(),secret=pass.getText().toString();
@@ -93,8 +94,8 @@ final class Panel {
             box.getButton(-1).setEnabled(false);pass.setEnabled(false);login.setEnabled(false);
             new Thread(()->{
                 try{
-                    String token=Fast.login(user,secret);
-                    if(!box.isShowing()||!parent.isShowing())return;
+                    String token=WebLogin.signIn(user,secret,cancelled);
+                    if(cancelled.get()||!box.isShowing()||!parent.isShowing())return;
                     vault.save(token);
                     ui.post(()->{if(box.isShowing())box.dismiss();
                         if(active(a))Toast.makeText(a,"Relácia je uložená v TV.",Toast.LENGTH_LONG).show();});
@@ -147,7 +148,7 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.1");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.2");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));

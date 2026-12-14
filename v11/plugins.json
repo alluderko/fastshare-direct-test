@@ -1,9 +1,9 @@
 [
   {
-    "name": "FastShare Direct V11.1",
+    "name": "FastShare Direct V11.2",
     "internalName": "FastShareDirectV11",
-    "version": 111,
-    "description": "V11.1 · Webové prihlásenie FastShare na TV a výber videa mobilom.",
+    "version": 112,
+    "description": "V11.2 · Webové prihlásenie FastShare na TV a výber videa mobilom.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.1.cs3",
-    "fileSize": 37851
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.2.cs3",
+    "fileSize": 39956
   }
 ]

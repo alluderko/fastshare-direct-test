@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V11.1",
-  "description": "V11.1 · Webové prihlásenie FastShare na TV a výber videa mobilom.",
+  "name": "FastShare Direct V11.2",
+  "description": "V11.2 · Webové prihlásenie FastShare na TV a výber videa mobilom.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

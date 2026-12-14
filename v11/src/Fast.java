@@ -2,7 +2,6 @@ package sk.fsd.v11;
 import java.io.*;
 import java.util.*;
 import java.net.*;
-import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
 final class Fast {
@@ -26,30 +25,7 @@ final class Fast {
     static byte[] encode(String user,String pass)throws Exception{
         return ("login="+URLEncoder.encode(user,"UTF-8")+"&heslo="+URLEncoder.encode(pass,"UTF-8")).getBytes("UTF-8");
     }
-    static String login(String user,String pass)throws Exception{
-        // Only submit on explicit confirmation in the TV dialog. The mobile UI
-        // has no credential fields, no access to this method and no session API.
-        return submit((HttpsURLConnection)new URL(LOGIN).openConnection(),user,pass);
-    }
-    static String submit(HttpsURLConnection c,String user,String pass)throws Exception{
-        if(!LOGIN.equals(c.getURL().toExternalForm()))throw new Problem("W00 · Neplatná adresa formulára.");
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(8000);c.setReadTimeout(12000);
-        c.setRequestMethod("POST");c.setDoOutput(true);c.setUseCaches(false);
-        c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");
-        c.setRequestProperty("Referer","https://fastshare.cloud/login");
-        c.setRequestProperty("Origin","https://fastshare.cloud");
-        c.setRequestProperty("Cache-Control","no-store");
-        byte[] body=encode(user,pass);
-        try{
-            c.setFixedLengthStreamingMode(body.length);
-            try(OutputStream out=c.getOutputStream()){out.write(body);}
-            int status=c.getResponseCode();
-            return webSession(status,c.getHeaderFields());
-        }finally{Arrays.fill(body,(byte)0);c.disconnect();}
-    }
-    // Process only the response to our own first-party POST, never browser
-    // storage. A redirect, session ID or HTTP 200 alone isn't authentication.
+    // Only a scoped playback cookie received after form submission can be saved.
     static String webSession(int status,Map<String,List<String>> fields)throws Problem{
         if(status!=200 && status!=302 && status!=303){
             if(status==429)throw new Problem("W29 · HTTP 429. Skús to až neskôr.");
@@ -81,7 +57,7 @@ final class Fast {
         if(result!=null)return result;
         if(wrongScope)throw new Problem("W04 · Relácia neplatí pre servery s videom.");
         if(present)throw new Problem("W03 · Neplatná alebo ukončená relácia.");
-        throw new Problem("W02 · HTTP "+status+". FastShare nevrátil reláciu pre prehrávanie.");
+        return null;
     }
 
     static boolean dataHost(URI u){
