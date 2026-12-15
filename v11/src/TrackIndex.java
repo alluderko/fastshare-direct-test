@@ -91,6 +91,7 @@ final class TrackIndex {
             if(!info.layout.equals(layout))info.layout="";
         }
         info.audio.add(language);
+        info.codecs.add(codec);info.layouts.add(layout);
     }
     private Box atom(long pos,long end)throws IOException{
         require(++nodes<=1500&&end-pos>=8);
@@ -106,6 +107,51 @@ final class TrackIndex {
             Box b=atom(p,parent.end);if(b.type.equals(name))return b;p=b.end;
         }
         return null;
+    }
+    // Generic sample entry channelcount can be a placeholder. Use codec configuration.
+    private String[] mp4Audio(Box stsd,String codec)throws IOException{
+        String[] result={codec,""};
+        if(stsd==null||stsd.length()<44||num(stsd.start+4,4)!=1)return result;
+        Box entry=atom(stsd.start+8,stsd.end);
+        if(entry.length()<28||num(entry.start+8,2)!=0)return result;
+        entry.start+=28;
+        if(codec.equals("MP4A")){
+            Box config=find(entry,"esds");
+            if(config==null||config.length()<12)return result;
+            long p=config.start+4;
+            for(int tag:new int[]{3,4,5}){
+                if(p>=config.end||at(p++)!=tag)return result;
+                int len=0,count=0,b;
+                do{
+                    if(++count>4||p>=config.end)return result;
+                    b=at(p++);len=len*128+(b&127);
+                }while((b&128)!=0);
+                if(len<2||p+len>config.end)return result;
+                config.end=p+len;
+                if(tag==3){
+                    if(len<3||(at(p+2)&224)!=0)return result;
+                    p+=3;
+                }else if(tag==4){
+                    if(len<13||at(p)!=0x40)return result;
+                    p+=13;
+                }else{
+                    int bits=(int)num(p,2);
+                    if((bits>>11)!=2||((bits>>7)&15)==15)return result;
+                    result[0]="AAC";
+                    int cc=(bits>>3)&15;
+                    if(cc<8)result[1]=new String[]{"","1.0","2.0","3.0","4.0","5.0","5.1","7.1"}[cc];
+                }
+            }
+        }else if(codec.equals("AC-3")||codec.equals("E-AC-3")){
+            boolean ec=codec.equals("E-AC-3");
+            Box config=find(entry,ec?"dec3":"dac3");
+            if(config==null||config.length()<(ec?5:3))return result;
+            if(ec&&((at(config.start+1)&7)!=0||(at(config.start+4)&30)!=0))return result;
+            int bits=(int)num(config.start+(ec?2:0),2)>>(ec?0:2);
+            int mode=(bits>>1)&7;
+            if(mode!=0)result[1]=new int[]{2,1,2,3,3,4,4,5}[mode]+"."+(bits&1);
+        }
+        return result;
     }
     private void mp4()throws IOException{
         Box root=new Box();root.end=size;
@@ -130,7 +176,10 @@ final class TrackIndex {
                     if(name.toString().matches("[a-z]{3}"))lang=MediaInfo.lang(name.toString());
                 }
             }
-            if(kind.equals("soun"))audio(lang,codec,"");else info.subs.add(lang);
+            if(kind.equals("soun")){
+                String[] sound=mp4Audio(stsd,codec);
+                audio(lang,sound[0],sound[1]);
+            }else info.subs.add(lang);
         }
     }
     MediaInfo read()throws IOException{

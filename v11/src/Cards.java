@@ -16,18 +16,23 @@ final class Cards {
         return encode(name,year,season,episode,null);
     }
     static String encode(String name,Integer year,Integer season,Integer episode,Integer minutes){
+        return encode(name,year,season,episode,minutes,0);
+    }
+    static String encode(String name,Integer year,Integer season,Integer episode,Integer minutes,double tmdb){
         if(name==null||name.trim().isEmpty()||name.length()>140)return "FSD14:";
         if((season==null)!=(episode==null))return "FSD14:";
         return "FSD14:"+new JSONArray().put(name).put(year==null?0:year.intValue())
-            .put(season==null?-1:season.intValue()).put(episode==null?-1:episode.intValue()).put(minutes==null?0:minutes.intValue());
+            .put(season==null?-1:season.intValue()).put(episode==null?-1:episode.intValue()).put(minutes==null?0:minutes.intValue()).put(tmdb>0&&tmdb<=10?(int)Math.round(tmdb*10):0);
     }
     static final class Target {
-        final String title,key;
+        final String title,key,rating;
         final int year,season,episode,minutes;
         Target(String data)throws Exception{
             if(!data.startsWith("FSD14:")||data.length()>1024)throw new IllegalArgumentException();
             JSONArray a=new JSONArray(data.substring(6));
             title=a.getString(0).trim();key=norm(title);year=a.getInt(1);minutes=a.optInt(4,0);
+            int points=a.optInt(5,0);
+            rating=points>0&&points<=100?"⭐ TMDB "+(points/10)+","+(points%10)+"/10":"";
             season=a.getInt(2);episode=a.getInt(3);
             if(key.isEmpty()||title.length()>140||season< -1||episode< -1||(season<0)!=(episode<0))
                 throw new IllegalArgumentException();
@@ -41,7 +46,7 @@ final class Cards {
         final int quality,base;
         final String page,ext;
         final MediaInfo hint;
-        String name,label;
+        String name,label,episode="",rating="";
         int score;
         boolean hidden;
         Pick(Fast.Video v,int height,int points,String slug,String rest){
@@ -64,37 +69,34 @@ final class Cards {
             boolean conflict=!indexed&&reported&&!hint.audio.isEmpty()&&!Language.hide(hint.audio,true);
             hidden=filter&&((!fromName&&!conflict&&Language.hide(audio,true))||
                 (fromName&&Language.exclusiveLabel(video.title)));
-            String langs=MediaInfo.languages(audio,4);
-            if(langs.isEmpty()||langs.equals("?")){
-                langs=hint.audio.isEmpty()?"Jazyk neuvedený":MediaInfo.languages(hint.audio,3)+" (názov)";
-            }
-            else if(fromName)langs+=" (názov)";
-            else if(indexed)langs+=" ✓";
-            String videoCodec=indexed&&!file.video.isEmpty()?file.video:web.video;
-            String sound=indexed&&!file.sound.isEmpty()&&!file.sound.equals("MP4A")?file.sound:web.sound;
-            String layout=web.layout;
-            if(indexed&&!file.layout.isEmpty()&&(layout.isEmpty()||
-                !(file.layout.equals("6 kan.")&&layout.equals("5.1")||file.layout.equals("8 kan.")&&layout.equals("7.1"))))
-                layout=file.layout;
-            if(indexed&&file.audio.size()>1&&file.sound.isEmpty())sound="";
-            if(indexed&&file.audio.size()>1&&file.layout.isEmpty()&&!file.sound.equals("MP4A"))layout="";
-            String format=(sound+" "+layout).trim();
-            name=MediaInfo.row(langs,format);
-            String size=String.format(Locale.ROOT,"%.2f GB",video.bytes/1e9).replace('.',',');
-            String time=video.seconds>0?((video.seconds+30)/60)+" min":"";
-            String details=MediaInfo.row(ext,videoCodec,web.fps,size,time);
-            List<String> subs=indexed?file.subs:web.subs;
-            boolean hintSubs=!indexed&&subs.isEmpty()&&!web.hasSubs&&!hint.subs.isEmpty();
-            if(hintSubs)subs=hint.subs;
-            String subtitles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(hintSubs?" (názov)":""):
-                indexed?"Bez vložených titulkov":web.hasSubs?"Titulky áno":"";
-            String rate=web.rate.isEmpty()?video.bitrate().replace('.',','):web.rate;
-            String second=MediaInfo.row(subtitles,rate,indexed?"Zvukové stopy "+audio.size():fromName?"":"FastShare");
-            if(second.equals(rate)){details=MediaInfo.row(details,rate);second="";}
-            label=details+(second.isEmpty()?"":"\n"+second)+(original?"\n"+video.title:"");
+            CardText.render(this,web,indexed?file:null,original);
             int language=audio.contains("SK")?46:audio.contains("CZ")?34:audio.contains("EN")?12:0;
             score=base+language+(fromName?0:ambiguous?1:indexed?21:15);
         }
+    }
+
+    static boolean tags(String text,int year){
+        if(text.isEmpty())return true;
+        for(String token:text.split(" ")){
+            if(token.matches("hd|uhd|fullhd|4k|cz|sk|cs|en|dabing|dual|multi|1080p|720p|2160p|web|dl|webrip|bluray|hdtv"))continue;
+            if(year!=0&&YEAR.matcher(token).matches()&&(year<0||Integer.toString(year).equals(token)))continue;
+            return false;
+        }
+        return true;
+    }
+
+    // Only trim outliers when several distinct releases agree on episode length.
+    static void episodeLengths(List<Pick> list){
+        Map<Long,Long> lengths=new HashMap<>();
+        for(Pick p:list)if(p.video.seconds>0)lengths.put(p.video.bytes,p.video.seconds);
+        if(lengths.size()<5)return;
+        List<Long> times=new ArrayList<>(lengths.values());
+        Collections.sort(times);
+        long mid=times.get(times.size()/2);
+        int agree=0;
+        for(long time:times)if(Math.abs(time-mid)<=mid*0.06)agree++;
+        if(agree*5>=times.size()*4)
+            list.removeIf(p->p.video.seconds>0&&Math.abs(p.video.seconds-mid)>Math.max(100,mid*0.09));
     }
 
     static List<Pick> select(Target target,String raw,boolean filter)throws Exception{
@@ -123,16 +125,25 @@ final class Cards {
             boolean has=ep.find();
             int score=0;
             if(target.episode>=0){
-                if(!has)continue;
-                int group=ep.group(1)==null?3:1;
-                if(Integer.parseInt(ep.group(group))!=target.season||
-                   Integer.parseInt(ep.group(group+1))!=target.episode)continue;
-                if(ep.find()||rest.matches(".*(?:e|x)[0-9]{1,3} *e[0-9]{1,3} .*"))continue;
+                Matcher marker=EP.matcher(stem);
+                marker.region(where+needle.length()-1,stem.length());
+                if(!marker.find())continue;
+                int group=marker.group(1)==null?3:1;
+                if(Integer.parseInt(marker.group(group))!=target.season||
+                   Integer.parseInt(marker.group(group+1))!=target.episode)continue;
+                String prefix=stem.substring(0,where).trim();
+                String afterTitle=stem.substring(where+needle.length()-1,marker.start()).trim();
+                if(!tags(prefix,0)||!tags(afterTitle,target.year==0?-1:target.year))continue;
+                String tail=stem.substring(marker.end()).trim();
+                if(marker.find()||tail.matches("^(?:(?:e|x|ep|episode) *[0-9]{1,3}|[0-9]{1,3})(?: .*|$)")||
+                   tail.matches(".*\\b(?:s\\d{1,2}|e\\d{1,3}|sample|trailer|teaser|bonus|ukazka)\\b.*"))continue;
+                if(target.year>0&&YEAR.matcher(afterTitle).find())score+=25;
                 score+=90;
             }else{
                 if(has||rest.matches(".* (?:s\\d{1,2}|e\\d{1,3}|s\\d{1,2}e\\d{1,3}) .*"))continue;
                 String tail=stem.substring(where+needle.length());
-                if(tail.matches("^(?:[2-9]|[1-9]\\d|ii|iii|iv|vi)(?: .*|$)"))continue;
+                if(rest.matches(".*\\b(?:cam|camrip|hdcam|telesync|hdts|hdcamrip|screener|dvdscr|tsrip)\\b.*"))continue;
+                if(tail.matches("^(?:[2-9]|[1-9]\\d|ii|iii|iv|v|vi|vii|viii|ix|x)(?: .*|$)"))continue;
                 if(rest.matches(".* (?:trailer|ukazka|teaser|sample|bonus|making of|behind the scenes|soundtrack|videoklip|featurette|concert|hollywood bowl) .*"))continue;
                 if(rest.matches(".* (?:part|cast|diel|vol|volume|dil) (?:[2-9]|ii|iii|iv|v) .*"))continue;
                 if(target.minutes>0&&seconds>0){
@@ -140,12 +151,17 @@ final class Cards {
                     if(diff>Math.max(360L,target.minutes*7L))continue;
                     if(diff<=300)score+=24;
                 }
-                Matcher y=YEAR.matcher(rest);
+                Matcher y=YEAR.matcher(rest.replaceAll("\\b[0-9]{3,4} *x *[0-9]{3,4}\\b"," "));
                 if(y.find()&&target.year>0){
                     if(Integer.parseInt(y.group())!=target.year)continue;
+                    while(y.find())if(Integer.parseInt(y.group())!=target.year){score=-1;break;}
+                    if(score<0)continue;
                     score+=80;
                 }else if(target.year>0){
                     if(target.key.length()<=3||seconds<=0||target.minutes<=0||Math.abs(seconds-60L*target.minutes)>300)continue;
+                    // With no year, runtime alone cannot validate a title fragment.
+                    if(!tags(stem.substring(0,where).trim(),0)||
+                       !tail.matches("^(?:1 |i )?(?:[0-9]{3,4}p|cz|sk|en|cs|eng|czen|czsk|skcz|czdabing|dabing|dual|multi|hd|fullhd|4k|bluray|bdrip|webrip|web|x26[45]|h|hevc|dvd|dvdrip|animovany|anim|rozpravka|dab|audio|$)(?: .*|$)"))continue;
                     score+=44;
                 }
             }
@@ -161,15 +177,18 @@ final class Cards {
             score+=height==1080?10:height>=2160?11:height>=720?6:0;
             if(name.toLowerCase(Locale.ROOT).endsWith(".avi"))score-=8;
             Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds),height,score,f.optString("url",""),rest);
+            if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
+            pick.rating=target.rating;
             if(filter&&Language.exclusiveLabel(name))continue;
             if(seen.add(url))result.add(pick);
         }
+        if(target.episode>=0)episodeLengths(result);
         Collections.sort(result,(a,b)->Integer.compare(b.score,a.score));
         List<Pick> selected=new ArrayList<>();
         Set<String> copies=new HashSet<>();
         Pick uhd=null;
         for(Pick p:result){
-            String key=p.video.bytes+"/"+p.video.seconds+"/"+p.quality+"/"+p.ext+"/"+p.name;
+            String key=p.video.bytes+"/"+p.video.seconds+"/"+p.quality+"/"+p.ext+"/"+norm(p.video.title);
             if(!copies.add(key))continue;
             if(p.quality>=2160&&uhd==null)uhd=p;
             if(selected.size()<12)selected.add(p);

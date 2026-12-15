@@ -45,6 +45,38 @@ final class CardChecks {
         check(Cards.select(film,raw,false).size()==3);
         Cards.Target show=new Cards.Target(Cards.encode("Test",null,1,2));
         check(show.query().equals("Test S01E02")&&Cards.select(show,raw,true).size()==2);
+        String[] cases={"Dexter.S01E02.CZ","Dexter New Blood S01E02","Dexter.S01E02-E03",
+            "Dexter S01E02E03","Dexter S01E02 S01E03","Dexter (2021) S01E02","Dexter S02E02",
+            "Dexter 1x02-03","Dexter 1x02 SK","Dexter (2006) S01.E02 CZ","Dexter S01E20",
+            "Dexter S01E02 trailer","New Dexter S01E02","Dexter S01E02 1080p",
+            "Dexter S01E02 sample","Dexter s01e02 e03","Dexter S01E02 720p","Dexter Original Sin S01E02"};
+        JSONArray shows=new JSONArray();
+        for(int i=0;i<cases.length;i++)shows.put(file(i+100,cases[i]+".mkv",50));
+        String series=new JSONObject().put("search",new JSONObject().put("file",shows)).toString();
+        Cards.Target dexter=new Cards.Target(Cards.encode("Dexter",2006,1,2,null,8.16));
+        List<Cards.Pick> matches=Cards.select(dexter,series,true);
+        Set<String> expected=new HashSet<>();
+        for(int i:new int[]{0,8,9,13,16})expected.add(cases[i]+".mkv");
+        for(Cards.Pick p:matches){
+            check(expected.remove(p.video.title));
+            p.describe(null,null,true,true);
+            check(p.name.startsWith("S01E02")&&p.label.contains("TMDB 8,2/10"));
+        }
+        check(expected.isEmpty());
+        String[] bad={"Test 2020 2019","Test 2020 CAMRip","Test S01E02 2020","Test 2020 teaser",
+            "Test III 2020","Another Test","Test Other","Test 2019","Test (2020) trailer"};
+        for(String name:bad){
+            String data=new JSONObject().put("search",new JSONObject().put("file",file(70,name+".mkv",90))).toString();
+            check(Cards.select(film,data,false).isEmpty());
+        }
+        JSONArray lengths=new JSONArray();
+        for(int i=0;i<6;i++){
+            JSONObject row=file(300+i,"Test S01E02 "+(char)('a'+i)+".mkv",i==5?42:54);
+            row.getJSONObject("data").put("value",1000000+i);
+            lengths.put(row);
+        }
+        String different=new JSONObject().put("search",new JSONObject().put("file",lengths)).toString();
+        check(Cards.select(show,different,true).size()==5);
         StreamChecks.Origin o=new StreamChecks.Origin();
         int len=StreamChecks.video.length;
         Fast.Video v=new Fast.Video("Test.mp4",StreamChecks.URL_TEXT,len);

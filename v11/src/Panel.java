@@ -31,7 +31,7 @@ final class Panel {
         void report(String text){if(cards())store.edit().putString("cardStatus",text).apply();}
         int metadata(){return store.getInt("metadata",1);}
         void metadata(int mode){store.edit().putInt("metadata",mode).apply();}
-        boolean original(){return store.getBoolean("filename",false);}
+        boolean original(){return store.getBoolean("filename",true);}
         void original(boolean enabled){store.edit().putBoolean("filename",enabled).apply();}
         Details.Access access(Vault vault){
             return new Details.Access(){
@@ -78,7 +78,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.5").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V11.6").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -97,7 +97,7 @@ final class Panel {
         TextView info=new TextView(a);
         info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.5").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 11.6").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -169,7 +169,7 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.5");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V11.6");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));

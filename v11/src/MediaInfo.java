@@ -6,6 +6,7 @@ import java.text.Normalizer;
 // Parsed descriptions only. No raw HTML, account data or URLs in the UI.
 final class MediaInfo {
     final List<String> audio=new ArrayList<>(), subs=new ArrayList<>();
+    final List<String> codecs=new ArrayList<>(), layouts=new ArrayList<>();
     String video="",sound="",layout="",fps="",rate="";
     boolean embedded,hasSubs;
     static String plain(String s){
@@ -121,6 +122,6 @@ final class MediaInfo {
     static String row(String... items){
         List<String> text=new ArrayList<>();
         for(String s:items)if(s!=null&&!s.isEmpty())text.add(s);
-        return String.join("   ·   ",text);
+        return String.join(" · ",text);
     }
 }

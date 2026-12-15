@@ -42,16 +42,25 @@ final class MetadataChecks {
         check(MediaInfo.hints("Film.CZtit.mkv").audio.isEmpty());
         Fast.Video v=new Fast.Video("Film SK.mkv",StreamChecks.URL_TEXT,2000000000L,5400);
         Cards.Pick p=new Cards.Pick(v,1080,1,"film-sk.mkv"," sk ");
-        check(p.name.contains("(názov)")&&!p.label.contains(v.title));
+        check(p.label.contains("(názov)")&&!p.label.contains(v.title));
         p.describe(web,null,true,true);
-        check(p.name.contains("SK / EN")&&!p.name.contains("CZ")&&p.label.contains("Titulky CZ")&&p.label.contains(v.title));
+        check(p.label.contains("SK / EN")&&!p.name.contains("CZ")&&p.label.contains("Titulky CZ")&&p.label.contains(v.title));
         byte[] binary=hex("1a45dfa3 80 18538067 ff 1654ae6b a4 ae8a 838102 22b59c83 736c6b ae8a 838102 22b59c83 727573 ae8a 838111 22b59c83 636573");
         MediaInfo real=parse(binary);
         check(real.embedded&&real.audio.equals(Arrays.asList("SK","RU"))&&real.subs.equals(Collections.singletonList("CZ")));
-        p.describe(null,real,true,false);check(!p.hidden&&p.name.contains("✓"));
+        p.describe(null,real,true,false);check(!p.hidden&&p.label.contains("✓"));
         real.audio.set(0,"UA");p.describe(null,real,true,false);check(p.hidden);
         p.describe(null,real,false,false);check(!p.hidden);
         real.audio.set(0,"?");p.describe(null,real,true,false);check(!p.hidden);
+        MediaInfo multi=new MediaInfo();
+        multi.embedded=true;
+        multi.audio.addAll(Arrays.asList("EN","EN","EN"));
+        multi.codecs.addAll(Arrays.asList("TrueHD","AC-3","AAC"));
+        multi.layouts.addAll(Arrays.asList("8 kan.","6 kan.","2.0"));
+        p.describe(null,multi,true,true);
+        check(p.label.contains("🇬🇧 TrueHD ≈7.1 · 🇬🇧 AC-3 ≈5.1 · 🇬🇧 AAC 2.0 ✓"));
+        check(!p.label.contains("Zvukové stopy")&&!p.label.contains("Bez vložených"));
+        check(p.label.startsWith(v.title)&&p.name.contains("1080p")&&p.label.contains("3,0 Mb/s"));
         try{parse(Arrays.copyOf(binary,binary.length-2));throw new AssertionError();}catch(IOException ok){}
         try{parse(new byte[64]);throw new AssertionError();}catch(IOException ok){}
         Fake ok=new Fake(v.url,206);check(Details.readBlock(ok,5,3,10,StreamChecks.SESSION)[2]==3);
