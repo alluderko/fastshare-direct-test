@@ -101,6 +101,9 @@ final class Lookup {
         if(nanos>0)NANOSECONDS.timedWait(this,Math.min(nanos,MILLISECONDS.toNanos(35)));
     }
     List<Cards.Pick> find(Cards.Target t,boolean filter)throws Exception{
+        return find(t,filter,null);
+    }
+    List<Cards.Pick> find(Cards.Target t,boolean filter,java.util.function.Consumer<List<Cards.Pick>> early)throws Exception{
         long version=generation;
         long start=System.nanoTime(),limit=start+SECONDS.toNanos(9);
         boolean show=t.episode>=0;
@@ -144,6 +147,10 @@ final class Lookup {
             long now=System.nanoTime();
             if(dirty&&(finished||now>=cutoff||cutoff==limit&&!raw.isEmpty())){
                 result=Cards.select(t,raw,filter);dirty=false;
+                if(!result.isEmpty()&&!finished&&now<cutoff&&early!=null){
+                    early.accept(result.subList(0,Math.min(4,result.size())));
+                    early=null;
+                }
                 if(!result.isEmpty())cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(result.size()>=4?400:950));
             }
             if(finished||now>=cutoff){

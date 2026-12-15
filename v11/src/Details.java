@@ -85,7 +85,7 @@ final class Details {
             }catch(Exception e){throw new IOException();}
         },file.bytes).read();
     }
-    private static final ThreadPoolExecutor pages=pool(4),files=pool(2);
+    private static final ThreadPoolExecutor pages=pool(6),files=pool(2);
     private static ThreadPoolExecutor pool(int n){
         ThreadPoolExecutor p=new ThreadPoolExecutor(n,n,5,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(16),
             r->{Thread t=new Thread(r,"FSD-info");t.setDaemon(true);return t;});
@@ -107,32 +107,53 @@ final class Details {
             }));
         }catch(RejectedExecutionException ignored){}
     }
-    static List<Cards.Pick> enrich(List<Cards.Pick> picks,Access access,boolean filter,boolean original){
-        int mode=access.mode();
-        List<Future<?>> work=new ArrayList<>();
-        long start=System.nanoTime(),until=start+TimeUnit.SECONDS.toNanos(9);
-        if(mode>0){
-            int probes=0;
-            for(Cards.Pick p:picks){
-                if(!p.page.isEmpty())submit(p,false,access,until,work);
-                if(mode==2&&probes<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V")){
-                    probes++;submit(p,true,access,until,work);
+    static final class Batch {
+        private final Access access;
+        private final Set<String> scheduled=new HashSet<>();
+        private final List<Future<?>> first=new ArrayList<>(),rest=new ArrayList<>();
+        Batch(Access a){access=a;}
+        private void page(Cards.Pick p,long until,boolean priority){
+            if(!p.page.isEmpty()&&scheduled.size()<12&&cached(key(p,false))==null&&scheduled.add(key(p,false)))
+                submit(p,false,access,until,priority?first:rest);
+        }
+        // Overlap public details with pending title translations. Never start
+        // paid reads until the final selection is known.
+        void startPages(List<Cards.Pick> picks){
+            if(access.mode()==0)return;
+            long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(9);
+            for(Cards.Pick p:picks)page(p,until,true);
+        }
+        List<Cards.Pick> finish(List<Cards.Pick> picks,boolean filter,int density){
+            int mode=access.mode();
+            long start=System.nanoTime(),until=start+TimeUnit.SECONDS.toNanos(9);
+            if(mode>0){
+                int probes=0,index=0;
+                for(Cards.Pick p:picks){
+                    boolean probe=mode==2&&probes<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V");
+                    page(p,until,index++<4||probe);
+                    if(probe){
+                        probes++;submit(p,true,access,until,first);
+                    }
                 }
+                await(first,start+TimeUnit.MILLISECONDS.toNanos(mode==2?4300:2400));
+                await(rest,start+TimeUnit.MILLISECONDS.toNanos(1250));
             }
-            long deadline=start+TimeUnit.MILLISECONDS.toNanos(mode==2?4300:2400);
-            for(Future<?> job:work){
-                long left=deadline-System.nanoTime();if(left<=0)break;
-                try{job.get(left,TimeUnit.NANOSECONDS);}
-                catch(InterruptedException ex){Thread.currentThread().interrupt();break;}
-                catch(ExecutionException|TimeoutException ignored){}
+            List<Cards.Pick> out=new ArrayList<>();
+            for(Cards.Pick p:picks){
+                p.dense=density==0;
+                p.describe(mode>0?known(p,false):null,mode==2?known(p,true):null,filter,density==2);
+                if(!p.hidden)out.add(p);
             }
+            out.sort(Cards.ORDER);
+            return out;
         }
-        List<Cards.Pick> out=new ArrayList<>();
-        for(Cards.Pick p:picks){
-            p.describe(mode>0?known(p,false):null,mode==2?known(p,true):null,filter,original);
-            if(!p.hidden)out.add(p);
+    }
+    private static void await(List<Future<?>> work,long deadline){
+        for(Future<?> job:work){
+            long left=deadline-System.nanoTime();if(left<=0)break;
+            try{job.get(left,TimeUnit.NANOSECONDS);}
+            catch(InterruptedException ex){Thread.currentThread().interrupt();break;}
+            catch(ExecutionException|TimeoutException ignored){}
         }
-        out.sort(Cards.ORDER);
-        return out;
     }
 }

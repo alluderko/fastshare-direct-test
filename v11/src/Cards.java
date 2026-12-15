@@ -34,6 +34,7 @@ final class Cards {
     }
     static final class Target {
         final String title,key;
+        String recent="";
         final int year,season,episode,minutes,id,airYear;
         final Map<String,String> names=new LinkedHashMap<>();
         final Set<String> episodeNames=new LinkedHashSet<>();
@@ -70,7 +71,8 @@ final class Cards {
         final MediaInfo hint;
         String name,label,episode="";
         int languageRank,soundRank,sourceRank;
-        boolean hidden;
+        boolean hidden,last;
+        boolean dense;
         Pick(Fast.Video v,int height,int points,String slug,String rest){
             video=v;quality=height;base=points;
             ext=v.title.substring(v.title.lastIndexOf('.')+1).toUpperCase(Locale.ROOT);
@@ -87,11 +89,13 @@ final class Cards {
             MediaInfo chosen=indexed?file:reported?web:hint;
             List<String> audio=chosen.audio;
             boolean fromName=!indexed&&!reported;
-            boolean ambiguous=audio.contains("?");
-            boolean conflict=!indexed&&reported&&!hint.audio.isEmpty()&&!Language.hide(hint.audio,true);
-            hidden=filter&&((!fromName&&!conflict&&Language.hide(audio,true))||
+            boolean ambiguous=audio.contains("?")||chosen.fromTitle;
+            boolean conflict=indexed?reported&&!Language.hide(web.audio,true):
+                reported&&!hint.audio.isEmpty()&&!Language.hide(hint.audio,true);
+            hidden=filter&&((!fromName&&!conflict&&!ambiguous&&Language.hide(audio,true))||
                 (fromName&&Language.exclusiveLabel(video.title)));
             CardText.render(this,web,indexed?file:null,original);
+            if(indexed)audio=CardText.languages(file,web);
             String preferred=audio.contains("SK")?"SK":audio.contains("CZ")?"CZ":audio.contains("EN")?"EN":"";
             languageRank=preferred.equals("SK")?3:preferred.equals("CZ")?2:preferred.equals("EN")?1:0;
             sourceRank=fromName?0:ambiguous?1:indexed?3:2;
@@ -112,7 +116,8 @@ final class Cards {
     // A year or an exact runtime promotes a film above uncertain yearless matches.
     // Once verified, language wins over cosmetic differences in release naming.
     static final Comparator<Pick> ORDER=Comparator
-        .comparingInt((Pick p)->p.episode.isEmpty()&&p.base<55?0:1)
+        .comparingInt((Pick p)->p.last?1:0)
+        .thenComparingInt(p->p.episode.isEmpty()&&p.base<55?0:1)
         .thenComparingInt(p->p.languageRank)
         .thenComparingInt(p->p.quality)
         .thenComparingInt(p->p.soundRank)
@@ -188,6 +193,7 @@ final class Cards {
             if(filter&&Language.exclusiveLabel(name))continue;
             Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds),height,match.points,f.optString("url",""),match.rest);
             if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
+            pick.last=!target.recent.isEmpty()&&target.recent.equals(Recent.file(pick.video));
             seen.add(id);result.add(pick);
         }
     }

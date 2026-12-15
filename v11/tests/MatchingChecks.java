@@ -94,7 +94,9 @@ final class MatchingChecks {
             }
         });
         try{
-            check(slow.find(new Cards.Target(data),true).size()==1);
+            AtomicInteger early=new AtomicInteger();
+            check(slow.find(new Cards.Target(data),true,list->early.addAndGet(list.size())).size()==1);
+            check(early.get()==1);
             release.countDown();
             check(fetched.await(2,TimeUnit.SECONDS));
             check(slow.find(new Cards.Target(data),true).size()==2&&hits.get()==2);

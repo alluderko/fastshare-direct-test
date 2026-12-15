@@ -19,7 +19,8 @@ final class Bridge implements Closeable {
     private static final class Entry {
         final Fast.Video video;
         volatile long used=System.nanoTime();
-        Entry(Fast.Video v){video=v;}
+        final Runnable played;
+        Entry(Fast.Video v,Runnable r){video=v;played=r;}
     }
     private final Map<String,Entry> files=new LinkedHashMap<>();
     private final ServerSocket server;
@@ -34,11 +35,12 @@ final class Bridge implements Closeable {
         server.setSoTimeout(2000);host="127.0.0.1:"+server.getLocalPort();
         new Thread(this::listen,"FSD-card").start();
     }
-    synchronized String add(Fast.Video file)throws IOException{
+    String add(Fast.Video file)throws IOException{return add(file,null);}
+    synchronized String add(Fast.Video file,Runnable played)throws IOException{
         if(closed||!Fast.allowed(file.url)||file.bytes<=0||!Cards.VIDEO.matcher(file.title).matches())throw new IOException();
         String path="/"+Local.randomId(24)+file.title.substring(file.title.lastIndexOf('.')).toLowerCase(Locale.ROOT);
         if(files.size()>=144)files.remove(files.keySet().iterator().next());
-        files.put(path,new Entry(file));return "http://"+host+path;
+        files.put(path,new Entry(file,played));return "http://"+host+path;
     }
     private synchronized void expire(){
         long now=System.nanoTime();
@@ -107,6 +109,7 @@ final class Bridge implements Closeable {
         if(range!=null)extra+="Content-Range: bytes "+at+"-"+end+"/"+size+"\r\n";
         if("HEAD".equals(req[0])){respond(out,code,end-at+1,extra);return;}
         boolean started=false;
+        long sent=0;
         try(Reader reader=source.open(e.video)){
             byte[] buf=new byte[65536];
             while(!closed&&at<=end){
@@ -114,6 +117,10 @@ final class Bridge implements Closeable {
                 if(n<=0||reader.length()!=size)throw new IOException();
                 if(!started){respond(out,code,end-at+1,extra);started=true;}
                 out.write(buf,0,n);at+=n;e.used=System.nanoTime();
+                // HEAD, metadata probes and tiny range requests never count.
+                if(sent<1048576 && (sent+=n)>=1048576 && e.played!=null){
+                    try{e.played.run();}catch(RuntimeException ignored){}
+                }
             }
             out.flush();
         }catch(Exception ex){if(!started)respond(out,502,0,"");}

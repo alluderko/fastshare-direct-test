@@ -77,6 +77,13 @@ final class TrackIndex {
             if(kind==1){if(info.video.isEmpty())info.video=codec;continue;}
             Box lang=child(entry,0x22b59d);if(lang==null)lang=child(entry,0x22b59c);
             String language=lang==null?"?":MediaInfo.lang(text(lang.start,lang.length()));
+            if(language.equals("?")){
+                Box name=child(entry,0x536e);
+                if(name!=null&&name.length()<=96){
+                    language=MediaInfo.trackName(text(name.start,name.length()));
+                    if(kind==2&&!language.equals("?"))info.fromTitle=true;
+                }
+            }
             if(kind==17){info.subs.add(language);continue;}
             Box sound=child(entry,0xe1),channels=sound==null?null:child(sound,0x9f);
             String layout=channels==null?"":MediaInfo.channels(String.valueOf(num(channels.start,channels.length())));
@@ -175,6 +182,15 @@ final class TrackIndex {
                     for(int shift=10;shift>=0;shift-=5)name.append((char)(96+((code>>shift)&31)));
                     if(name.toString().matches("[a-z]{3}"))lang=MediaInfo.lang(name.toString());
                 }
+            }
+            Box extended=find(mdia,"elng");
+            if(extended!=null&&extended.length()>4&&extended.length()<=100){
+                String tag=MediaInfo.lang(text(extended.start+4,extended.length()-4));
+                if(!tag.equals("?"))lang=tag;
+            }
+            if(lang.equals("?")&&handler.length()>24&&handler.length()<=120){
+                lang=MediaInfo.trackName(text(handler.start+24,handler.length()-24));
+                if(kind.equals("soun")&&!lang.equals("?"))info.fromTitle=true;
             }
             if(kind.equals("soun")){
                 String[] sound=mp4Audio(stsd,codec);

@@ -31,8 +31,18 @@ final class Panel {
         void report(String text){if(cards())store.edit().putString("cardStatus",text).apply();}
         int metadata(){return store.getInt("metadata",1);}
         void metadata(int mode){store.edit().putInt("metadata",mode).apply();}
-        boolean original(){return store.getBoolean("filename",true);}
-        void original(boolean enabled){store.edit().putBoolean("filename",enabled).apply();}
+        int density(){return store.getInt("density",store.getBoolean("filename",false)?2:1);}
+        void density(int mode){store.edit().putInt("density",mode).apply();}
+        String recent(String key){return Recent.get(store.getString("recent",""),key);}
+        void played(String key,String item){
+            synchronized(Pref.class){
+                if(!cards())return;
+                String raw=store.getString("recent","");
+                String next=Recent.mark(raw,key,item);
+                if(!raw.equals(next))store.edit().putString("recent",next).apply();
+            }
+        }
+        void clearRecent(){synchronized(Pref.class){store.edit().remove("recent").apply();}}
         Details.Access access(Vault vault){
             return new Details.Access(){
                 public int mode(){return cards()&&vault.saved()?metadata():0;}
@@ -42,7 +52,7 @@ final class Panel {
         boolean cards(){return store.getBoolean("cards",false);}
         void cards(boolean enable){
             store.edit().putBoolean("cards",enable).remove("cardStatus").apply();
-            if(!enable){metadata(1);Bridge.stop();Details.clear();Lookup.live.clear();}
+            if(!enable){clearRecent();metadata(1);Bridge.stop();Details.clear();Lookup.live.clear();}
         }
         public boolean filter(){return store.getBoolean("filter",true);}
         public boolean save(boolean value){return store.edit().putBoolean("filter",value).commit();}
@@ -78,7 +88,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.1").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -97,7 +107,7 @@ final class Panel {
         TextView info=new TextView(a);
         info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 12").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 12.1").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -169,7 +179,7 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12.1");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));
@@ -184,19 +194,32 @@ final class Panel {
                 close.setOnClickListener(v->d.dismiss());
                 final Dialog[] child={null};
                 options.setOnClickListener(v->{
+                    final String[] formats={"Úsporné · 2 riadky","Kompaktné · 3 riadky","Podrobné · aj názov súboru"};
+                    int format=prefs.density();
                     final String[] items={"Rýchlo · iba názvy súborov","Detail · verejné údaje FastShare",
                         "Overiť stopy zo súborov · môže čerpať kredit",
-                        (prefs.original()?"Skryť":"Zobraziť")+" pôvodné názvy súborov",
-                        (prefs.filter()?"Vypnúť":"Zapnúť")+" filter výlučne RU/UA zvuku"};
+                        "Rozloženie · "+formats[format],
+                        (prefs.filter()?"Vypnúť":"Zapnúť")+" filter výlučne RU/UA zvuku",
+                        "Vymazať posledné prehrávané zdroje"};
                     items[prefs.metadata()]="✓  "+items[prefs.metadata()];
                     child[0]=new AlertDialog.Builder(a).setTitle("Stopy a zobrazenie")
                         .setItems(items,(x,choice)->{
-                            if(choice==3){prefs.original(!prefs.original());return;}
+                            if(choice==3){
+                                formats[format]="✓  "+formats[format];
+                                child[0]=new AlertDialog.Builder(a).setTitle("Rozloženie výsledkov")
+                                    .setItems(formats,(dialog,index)->prefs.density(index)).setNegativeButton("Späť",null).show();
+                                return;
+                            }
+                            if(choice==5){
+                                child[0]=new AlertDialog.Builder(a).setTitle("Vymazať históriu FastShare na tomto zariadení?")
+                                    .setPositiveButton("Vymazať",(dialog,index)->prefs.clearRecent()).setNegativeButton("Späť",null).show();
+                                return;
+                            }
                             if(choice==4){prefs.save(!prefs.filter());return;}
                             if(choice!=2){prefs.metadata(choice);return;}
                             if(!vault.saved()){error(a,"Najprv sa prihlás do FastShare.");return;}
                             child[0]=new AlertDialog.Builder(a).setTitle("Čítať hlavičky videí?")
-                                .setMessage("Pri každom novom hľadaní zdrojov môže TV načítať časti až štyroch súborov pred prehrávaním. FastShare môže účtovať kredit aj za tieto požiadavky. Ak jazyk v súbore chýba, ostane neznámy.")
+                                .setMessage("Pri každom novom hľadaní zdrojov môže TV načítať časti až štyroch súborov pred prehrávaním. FastShare môže účtovať kredit aj za tieto požiadavky. Chýbajúci jazyk sa doplní pri jednoznačnej zhode s detailom FastShare.")
                                 .setNegativeButton("Späť",null)
                                 .setPositiveButton("Zapnúť",(y,z)->prefs.metadata(2)).show();
                         }).setNegativeButton("Zavrieť",null).show();

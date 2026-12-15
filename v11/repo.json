@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V12",
-  "description": "V12 · Viacjazyčné hľadanie, presnejšie párovanie epizód a radenie zdrojov.",
+  "name": "FastShare Direct V12.1",
+  "description": "V12.1 · Kompaktné karty, doplnenie jazykov stôp a posledný prehrávaný zdroj.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

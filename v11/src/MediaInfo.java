@@ -8,7 +8,7 @@ final class MediaInfo {
     final List<String> audio=new ArrayList<>(), subs=new ArrayList<>();
     final List<String> codecs=new ArrayList<>(), layouts=new ArrayList<>();
     String video="",sound="",layout="",fps="",rate="";
-    boolean embedded,hasSubs;
+    boolean embedded,hasSubs,fromTitle;
     static String plain(String s){
         return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.ROOT);
     }
@@ -20,19 +20,30 @@ final class MediaInfo {
             case "eng":case "en":case "english":case "anglicky":return "EN";
             case "ru":case "rus":case "russian":case "rusky":return "RU";
             case "uk":case "ua":case "ukr":case "ukrainian":case "ukrajinsky":return "UA";
-            case "hu":case "hun":case "madarsky":return "HU";
-            case "de":case "ger":case "deu":case "nemecky":return "DE";
-            case "pl":case "pol":case "polsky":return "PL";
-            case "fr":case "fra":case "fre":case "francouzsky":case "francuzsky":return "FR";
-            case "ja":case "jpn":case "japonsky":return "JA";
-            case "es":case "spa":case "spanelsky":return "ES";
-            case "it":case "ita":case "italsky":return "IT";
+            case "hu":case "hun":case "madarsky":case "hungarian":return "HU";
+            case "de":case "ger":case "deu":case "nemecky":case "german":return "DE";
+            case "pl":case "pol":case "polsky":case "polish":return "PL";
+            case "fr":case "fra":case "fre":case "francouzsky":case "francuzsky":case "french":return "FR";
+            case "ja":case "jpn":case "japonsky":case "japanese":return "JA";
+            case "es":case "spa":case "spanelsky":case "spanish":return "ES";
+            case "it":case "ita":case "italsky":case "italian":return "IT";
             case "ko":case "kor":case "korejsky":return "KO";
             case "zh":case "zho":case "chi":case "cinsky":return "ZH";
             case "pt":case "por":case "portugalsky":return "PT";
             case "und":case "mul":case "zxx":case "ano":case "yes":case "ne":case "nez":return "?";
             default:return tag.matches("[a-z]{2,3}")?tag.toUpperCase(Locale.ROOT):"?";
         }
+    }
+    // Descriptions are free text. Never accept arbitrary short words as ISO tags here.
+    static String trackName(String name){
+        String value="?";
+        for(String token:Cards.norm(name).split(" ")){
+            if(!token.matches("sk|slk|slo|slovak|slovensky|slovencina|cs|cz|ces|cze|czech|cesky|cestina|en|eng|english|anglicky|rus|ru|russian|rusky|ua|ukr|ukrainian|ukrajinsky|deu|ger|german|fra|fre|french|ita|italian|spa|spanish|pol|polish|hun|hungarian|jpn|japanese"))continue;
+            String code=lang(token);
+            if(!value.equals("?")&&!value.equals(code))return "?";
+            value=code;
+        }
+        return value;
     }
     static String codec(String input,boolean video){
         String s=input.toLowerCase(Locale.ROOT);

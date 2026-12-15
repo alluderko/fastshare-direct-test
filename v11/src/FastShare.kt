@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V12"
+    override fun getName() = "FastShare Direct V12.1"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?, id: Int): Any? {
@@ -65,12 +65,20 @@ class Probe(private val context: Context) : TmdbProvider() {
         val vault = Vault(context)
         if (link == null || !prefs.cards() || !vault.saved()) return false
         var count = 0
+        val start = System.nanoTime()
+        var searchMs = 0L
         try {
             prefs.report("C4 · vyhľadávanie na FastShare")
             val t = Cards.Target(data)
-            var picks = Lookup.live.find(t, prefs.filter())
+            val key = Recent.key(t)
+            t.recent = prefs.recent(key)
+            val access = prefs.access(vault)
+            val filter = prefs.filter()
+            val batch = Details.Batch(access)
+            var picks = Lookup.live.find(t, filter) { early -> batch.startPages(early) }
+            searchMs = (System.nanoTime() - start) / 1000000L
             if (picks.isNotEmpty() && prefs.cards()) {
-                picks = Details.enrich(picks, prefs.access(vault), prefs.filter(), prefs.original())
+                picks = batch.finish(picks, filter, prefs.density())
             }
             if (picks.isEmpty()) prefs.report("C5 · bez zhody na FastShare")
             if (picks.isEmpty() || !prefs.cards() || !vault.saved()) return false
@@ -80,7 +88,8 @@ class Probe(private val context: Context) : TmdbProvider() {
                 Reader(file, vault.read())
             }
             for (p in picks) {
-                val local = bridge.add(p.video)
+                val item = Recent.file(p.video)
+                val local = bridge.add(p.video) { prefs.played(key, item) }
                 val entry = ExtractorLink(p.name, p.label, local, "", p.quality,
                     ExtractorLinkType.VIDEO, emptyMap(), null)
                 (link as Function1<ExtractorLink, *>).invoke(entry)
@@ -89,7 +98,10 @@ class Probe(private val context: Context) : TmdbProvider() {
         } catch (_: Exception) {
             // Keep the last stage code. Never propagate URLs, account headers or raw service responses.
         }
-        if (count > 0) prefs.report("C7 · počet zdrojov pre Nuvio · "+count)
+        if (count > 0) {
+            val infoMs = (System.nanoTime() - start) / 1000000L - searchMs
+            prefs.report("C7 · $count zdrojov · hľadanie $searchMs ms · príprava $infoMs ms")
+        }
         return count > 0
     }
 }

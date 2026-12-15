@@ -83,11 +83,27 @@ final class CardChecks {
         }
         String different=new JSONObject().put("search",new JSONObject().put("file",lengths)).toString();
         check(Cards.select(show,different,true).size()==5);
+        String m=Recent.key(new Cards.Target(Cards.encode("Test",2020,null,null,90,10,null,null)));
+        String ep=Recent.key(new Cards.Target(Cards.encode("Test",2020,1,1,90,10,null,null)));
+        String other=Recent.key(new Cards.Target(Cards.encode("Test",2020,1,2,90,10,null,null)));
+        String second=Recent.file(films.get(1).video);
+        String saved=Recent.mark(Recent.mark("",ep,"3/123"),m,second);
+        check(Recent.get(saved,ep).equals("3/123")&&Recent.get(saved,other).isEmpty());
+        check(!saved.contains("http")&&!saved.contains("Test")&&Recent.key(film).isEmpty());
+        film.recent=Recent.get(saved,m);
+        Cards.Pick top=Cards.select(film,raw,true).get(0);
+        top.describe(null,null,true,false);
+        check(top.last&&Recent.file(top.video).equals(second)&&top.name.contains("Naposledy"));
+        MediaInfo ru=new MediaInfo();ru.embedded=true;ru.audio.add("RU");
+        top.describe(null,ru,true,false);check(top.hidden);
+        for(int i=1;i<=100;i++)saved=Recent.mark(saved,"s"+i+"/1/2",second);
+        check(saved.split("\n").length==80&&Recent.get(saved,m).isEmpty());
         StreamChecks.Origin o=new StreamChecks.Origin();
         int len=StreamChecks.video.length;
         Fast.Video v=new Fast.Video("Test.mp4",StreamChecks.URL_TEXT,len);
         try(Bridge b=new Bridge(f->new Reader(f,StreamChecks.SESSION,o))){
-            String link=b.add(v);
+            java.util.concurrent.atomic.AtomicInteger hits=new java.util.concurrent.atomic.AtomicInteger();
+            String link=b.add(v,hits::incrementAndGet);
             http(link,"HEAD",null,200,0,len);
             http(link+"x","GET",null,404,0,0);
             http(link,"POST",null,404,0,0);
@@ -96,7 +112,9 @@ final class CardChecks {
             http(link,"GET","bytes=100-2099",206,100,2000);
             http(link,"GET","bytes=-21",206,len-21,21);
             http(link,"GET","bytes="+(len-1000)+"-",206,len-1000,1000);
+            check(hits.get()==0);
             http(link,"GET",null,200,0,len);
+            check(hits.get()==1);
             check(o.calls==4);
         }
         System.out.println("Card ranking, episodes, local HEAD, full playback and Range requests OK");

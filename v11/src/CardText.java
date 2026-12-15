@@ -20,8 +20,30 @@ final class CardText {
             default:return code;
         }
     }
-    static String layout(String s){
-        return s.equals("6 kan.")?"≈5.1":s.equals("8 kan.")?"≈7.1":s;
+    // Match the multiset, never assume that the site preserves track order.
+    static List<String> languages(MediaInfo file,MediaInfo web){
+        List<String> a=file.audio;
+        int missing=a.indexOf("?");
+        if(missing<0||missing!=a.lastIndexOf("?")||web.audio.size()!=a.size()||web.audio.contains("?"))return a;
+        List<String> rest=new ArrayList<>(web.audio);
+        for(String code:a)if(!code.equals("?")&&!rest.remove(code))return a;
+        List<String> result=new ArrayList<>(a);
+        result.set(missing,rest.get(0));
+        return result;
+    }
+    static int compatible(MediaInfo file,MediaInfo web){
+        if(!web.layout.matches("[1-9]\\.[01]"))return -1;
+        String count=(web.layout.charAt(0)-'0'+web.layout.charAt(2)-'0')+" kan.";
+        int match=-1;
+        for(int i=0;i<file.audio.size();i++){
+            String codec=i<file.codecs.size()?file.codecs.get(i):"";
+            if(!web.sound.isEmpty()&&!codec.isEmpty()&&!codec.equals("MP4A")&&!web.sound.equals(codec))continue;
+            String layout=i<file.layouts.size()?file.layouts.get(i):"";
+            if(!layout.isEmpty()&&!layout.equals(count)&&!layout.equals(web.layout))continue;
+            if(match>=0)return -1;
+            match=i;
+        }
+        return match;
     }
     static String audio(MediaInfo file,MediaInfo web,MediaInfo hint){
         if(file==null){
@@ -29,43 +51,62 @@ final class CardText {
             String langs=MediaInfo.languages(guess?hint.audio:web.audio,5);
             if(langs.isEmpty())langs="Jazyk neuvedený";
             else if(guess)langs+=" (názov)";
-            // A single public layout must not be assigned to every language.
-            return "🎧 "+row(langs,(web.sound+" "+layout(web.layout)).trim());
+            return "🎧 "+row(langs,(web.sound+" "+web.layout).trim());
         }
-        List<String> tracks=new ArrayList<>();
-        boolean known=false;
-        for(int i=0;i<file.audio.size();i++){
-            String lang=file.audio.get(i);
-            known|=!lang.equals("?");
+        List<String> tracks=new ArrayList<>(),langs=languages(file,web);
+        int layoutIndex=compatible(file,web);
+        for(int i=0;i<langs.size();i++){
+            String lang=langs.get(i);
             String codec=i<file.codecs.size()?file.codecs.get(i):"";
-            String channels=i<file.layouts.size()?layout(file.layouts.get(i)):"";
+            String channels=i<file.layouts.size()?file.layouts.get(i):"";
+            if(i==layoutIndex)channels=web.layout;
             if(codec.equals("MP4A")||!file.sound.isEmpty())codec="";
-            tracks.add((flag(lang)+" "+codec+" "+channels).trim().replace("  "," "));
+            String tag=lang.equals("?")?"Neznámy":flag(lang);
+            tracks.add((tag+" "+codec+" "+channels).trim().replace("  "," ")+
+                (lang.equals(file.audio.get(i))?"":" (web)"));
         }
         String common=file.sound.equals("MP4A")?"":file.sound;
-        String suffix=known?" ✓":"";
-        if(!known&&!hint.audio.isEmpty())suffix+=" · "+MediaInfo.languages(hint.audio,3)+" (názov)";
+        if(common.isEmpty()&&file.audio.size()==1&&file.codecs.size()==1&&
+            (file.codecs.get(0).isEmpty()||file.codecs.get(0).equals("MP4A")))common=web.sound;
+        String suffix=file.fromTitle?" (názov stopy)":!file.audio.contains("?")?" ✓":"";
+        if(langs.contains("?")){
+            List<String> extra=new ArrayList<>(web.audio);
+            extra.removeAll(langs);
+            if(!extra.isEmpty())suffix+=" · "+MediaInfo.languages(extra,4)+" (web)";
+            else if(web.audio.isEmpty()&&!hint.audio.isEmpty())suffix+=" · "+MediaInfo.languages(hint.audio,3)+" (názov)";
+        }
         return "🎧 "+row(String.join(" · ",tracks)+suffix,common);
     }
     static void render(Cards.Pick p,MediaInfo web,MediaInfo file,boolean original){
         Fast.Video v=p.video;
         String codec=file!=null&&!file.video.isEmpty()?file.video:web.video;
         String quality=p.quality==2160?"4K":p.quality==4320?"8K":p.quality>0?p.quality+"p":"";
-        p.name=row(p.episode,quality,codec,p.ext,web.fps);
-        List<String> lines=new ArrayList<>();
-        if(original)lines.add(v.title);
-        lines.add(audio(file,web,p.hint));
+        String headline=row(p.last?"▶ Naposledy":"",p.episode,quality);
+        String sound=audio(file,web,p.hint);
         String size=String.format(Locale.ROOT,"%.2f GB",v.bytes/1e9).replace('.',',');
-        String time=v.seconds>0?"⏱ "+((v.seconds+30)/60)+" min":"";
+        String time=v.seconds>0?((v.seconds+30)/60)+" min":"";
         String rate=v.bitrate().replace('.',',');
         if(rate.isEmpty())rate=web.rate;
-        lines.add(row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time));
-        List<String> subs=file!=null?file.subs:web.subs;
+        List<String> subs=file!=null?languagesForSubs(file,web):web.subs;
         boolean guess=file==null&&subs.isEmpty()&&!web.hasSubs&&!p.hint.subs.isEmpty();
         if(guess)subs=p.hint.subs;
-        String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?" (názov)":""):
+        String titles=!subs.isEmpty()?(original?"Titulky ":"Tit. ")+MediaInfo.languages(subs,4)+(guess?" (názov)":""):
             file==null&&web.hasSubs?"Titulky áno":"";
-        if(!titles.isEmpty())lines.add(titles);
-        p.label=String.join("\n",lines);
+        p.name=row(headline,codec,p.ext,web.fps);
+        if(original){
+            p.label=v.title+"\n"+sound+"\n"+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time)
+                +(titles.isEmpty()?"":"\n"+titles);
+        }else if(p.dense){
+            p.name=row(headline,sound.replace("🎧 ",""));
+            p.label=row(codec,p.ext,web.fps,size,rate,time,titles);
+        }else{
+            p.label=sound+"\n"+row(size,rate,time,titles);
+        }
+    }
+    static List<String> languagesForSubs(MediaInfo file,MediaInfo web){
+        if(!file.subs.contains("?")||web.subs.isEmpty())return file.subs;
+        List<String> all=new ArrayList<>(file.subs);
+        for(String code:web.subs)if(!all.contains(code))all.add(code);
+        return all;
     }
 }
