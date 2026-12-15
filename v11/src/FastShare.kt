@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V11.4"
+    override fun getName() = "FastShare Direct V11.5"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?): Any? {
@@ -69,6 +69,9 @@ class Probe(private val context: Context) : TmdbProvider() {
             if (picks.isEmpty() && t.episode >= 0 && prefs.cards()) {
                 picks = Cards.select(t, Search.fetch(t.title), prefs.filter())
             }
+            if (picks.isNotEmpty() && prefs.cards()) {
+                picks = Details.enrich(picks, prefs.access(vault), prefs.filter(), prefs.original())
+            }
             if (picks.isEmpty()) prefs.report("C5 · bez zhody na FastShare")
             if (picks.isEmpty() || !prefs.cards() || !vault.saved()) return false
             prefs.report("C6 · príprava zdrojov")
@@ -78,7 +81,7 @@ class Probe(private val context: Context) : TmdbProvider() {
             }
             for (p in picks) {
                 val local = bridge.add(p.video)
-                val entry = ExtractorLink("FastShare", p.label, local, "", p.quality,
+                val entry = ExtractorLink(p.name, p.label, local, "", p.quality,
                     ExtractorLinkType.VIDEO, emptyMap(), null)
                 (link as Function1<ExtractorLink, *>).invoke(entry)
                 count++

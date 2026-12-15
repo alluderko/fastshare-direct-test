@@ -1,9 +1,9 @@
 [
   {
-    "name": "FastShare Direct V11.4",
+    "name": "FastShare Direct V11.5",
     "internalName": "FastShareDirectV11",
-    "version": 114,
-    "description": "V11.4 · Voliteľné zdroje na kartách Nuvia a prehrávanie na TV.",
+    "version": 115,
+    "description": "V11.5 · Zvukové stopy, titulky a technické údaje na kartách Nuvia.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.4.cs3",
-    "fileSize": 55394
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.5.cs3",
+    "fileSize": 68136
   }
 ]

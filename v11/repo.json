@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V11.4",
-  "description": "V11.4 · Voliteľné zdroje na kartách Nuvia a prehrávanie na TV.",
+  "name": "FastShare Direct V11.5",
+  "description": "V11.5 · Zvukové stopy, titulky a technické údaje na kartách Nuvia.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

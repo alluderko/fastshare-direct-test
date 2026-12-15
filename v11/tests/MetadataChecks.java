@@ -1,0 +1,68 @@
+package sk.fsd.v11;
+import java.io.*;
+import java.util.*;
+import java.net.*;
+import java.security.cert.Certificate;
+import javax.net.ssl.HttpsURLConnection;
+import static sk.fsd.v11.Checks.check;
+
+final class MetadataChecks {
+    static final class Fake extends HttpsURLConnection {
+        final int code;boolean read;
+        Fake(String address,int status)throws Exception{super(new URL(address));code=status;}
+        public void connect(){throw new AssertionError();}
+        public void disconnect(){}
+        public boolean usingProxy(){return false;}
+        public Certificate[] getLocalCertificates(){return null;}
+        public Certificate[] getServerCertificates(){return null;}
+        public String getCipherSuite(){return "TEST";}
+        public int getResponseCode(){return code;}
+        public String getHeaderField(String key){return "bytes 5-7/10";}
+        public InputStream getInputStream(){
+            check("bytes=5-7".equals(getRequestProperty("Range"))&&!getInstanceFollowRedirects());
+            read=true;return new ByteArrayInputStream(new byte[]{1,2,3});
+        }
+    }
+    static byte[] hex(String src){
+        String s=src.replace(" ","");byte[] b=new byte[s.length()/2];
+        for(int i=0;i<b.length;i++)b[i]=(byte)Integer.parseInt(s.substring(i*2,i*2+2),16);
+        return b;
+    }
+    static MediaInfo parse(byte[] bytes)throws IOException{
+        return new TrackIndex((pos,n)->Arrays.copyOfRange(bytes,(int)pos,(int)pos+n),bytes.length).read();
+    }
+    static void run()throws Exception{
+        String html="<div class=\"vf-resdur\"><b>Audio stopy:</b> slk, anglicky<br><b>Titulky:</b> česky<br></div>"+
+            "<b>Video:</b><br>Kodek: H.265 / HEVC<br>Bitrate: 3500 kbps<br>Počet snímků za vteřinu: 24<br>"+
+            "<b>Audio:</b><br>Kodek: AAC<br>Počet kanálů: 6<br>Layout: 5.1(side)<br>";
+        MediaInfo web=MediaInfo.parse(html);
+        check(web.audio.equals(Arrays.asList("SK","EN"))&&web.subs.equals(Collections.singletonList("CZ")));
+        check(web.video.equals("HEVC")&&web.layout.equals("5.1")&&web.fps.equals("24 fps")&&web.rate.equals("3,5 Mb/s"));
+        check(MediaInfo.hints("Film EN CZ titulky.mkv").audio.equals(Collections.singletonList("EN")));
+        check(MediaInfo.hints("Film.CZtit.mkv").audio.isEmpty());
+        Fast.Video v=new Fast.Video("Film SK.mkv",StreamChecks.URL_TEXT,2000000000L,5400);
+        Cards.Pick p=new Cards.Pick(v,1080,1,"film-sk.mkv"," sk ");
+        check(p.name.contains("(názov)")&&!p.label.contains(v.title));
+        p.describe(web,null,true,true);
+        check(p.name.contains("SK / EN")&&!p.name.contains("CZ")&&p.label.contains("Titulky CZ")&&p.label.contains(v.title));
+        byte[] binary=hex("1a45dfa3 80 18538067 ff 1654ae6b a4 ae8a 838102 22b59c83 736c6b ae8a 838102 22b59c83 727573 ae8a 838111 22b59c83 636573");
+        MediaInfo real=parse(binary);
+        check(real.embedded&&real.audio.equals(Arrays.asList("SK","RU"))&&real.subs.equals(Collections.singletonList("CZ")));
+        p.describe(null,real,true,false);check(!p.hidden&&p.name.contains("✓"));
+        real.audio.set(0,"UA");p.describe(null,real,true,false);check(p.hidden);
+        p.describe(null,real,false,false);check(!p.hidden);
+        real.audio.set(0,"?");p.describe(null,real,true,false);check(!p.hidden);
+        try{parse(Arrays.copyOf(binary,binary.length-2));throw new AssertionError();}catch(IOException ok){}
+        try{parse(new byte[64]);throw new AssertionError();}catch(IOException ok){}
+        Fake ok=new Fake(v.url,206);check(Details.readBlock(ok,5,3,10,StreamChecks.SESSION)[2]==3);
+        for(Fake f:new Fake[]{new Fake(v.url,200),new Fake(v.url,302),new Fake("https://example.invalid/",206)}){
+            try{Details.readBlock(f,5,3,10,StreamChecks.SESSION);throw new AssertionError();}catch(IOException expected){}
+            check(!f.read);
+        }
+        check(Details.enrich(Arrays.asList(p),new Details.Access(){
+            public String session(){throw new AssertionError();}
+            public int mode(){return 0;}
+        },true,false).size()==1);
+        System.out.println("Metadata, languages, range boundaries, malformed data and opt-out checks OK");
+    }
+}
