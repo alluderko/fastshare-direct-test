@@ -18,7 +18,7 @@ final class Search {
     static String fetch(String q)throws Exception{
         URL url=new URL("https://fastshare.cz/api/api_kodi.php?process=search&pagination=200&term="+URLEncoder.encode(q,"UTF-8")+"&adult=false");
         HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
-        c.setConnectTimeout(5000); c.setReadTimeout(6000); c.setUseCaches(false);
+        c.setConnectTimeout(5000); c.setReadTimeout(8500); c.setUseCaches(false);
         c.setInstanceFollowRedirects(false);
         c.setRequestProperty("Accept","application/json");
         try {

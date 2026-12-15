@@ -132,7 +132,7 @@ final class Details {
             p.describe(mode>0?known(p,false):null,mode==2?known(p,true):null,filter,original);
             if(!p.hidden)out.add(p);
         }
-        Collections.sort(out,(a,b)->Integer.compare(b.score,a.score));
+        out.sort(Cards.ORDER);
         return out;
     }
 }

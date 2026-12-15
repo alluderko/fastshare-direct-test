@@ -1,0 +1,106 @@
+package sk.fsd.v11;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import org.json.*;
+import static sk.fsd.v11.Checks.check;
+import static sk.fsd.v11.CardChecks.file;
+
+final class MatchingChecks {
+    static String response(JSONObject... items)throws Exception{
+        return new JSONObject().put("search",new JSONObject().put("file",new JSONArray(Arrays.asList(items)))).toString();
+    }
+    static void run()throws Exception{
+        Cards.Target film=new Cards.Target(Cards.encode("Test Film",1994,null,null,90));
+        film.alias("Iný názov");
+        check(Match.identify(film,"test film 1994 cz",5400).points==85);
+        check(Match.identify(film,"iny nazov 1994 sk",5400).points==80);
+        check(Match.duration(90,5520)==20&&Match.duration(90,5521)==10&&Match.duration(90,5700)==10&&Match.duration(90,5701)==0);
+        for(String bad:new String[]{"test film 2019","test film 2 1994","test film ii 1994","test film 1994 bonus",
+            "test film 1994 s01e02","test film 1994 trailer","test film sequel 1994","other test film 1994","iny nazov 1994 part 2"})
+            check(Match.identify(film,bad,5400)==null);
+        check(Match.identify(film,"test film 1994 1920x1080",5400)!=null);
+        check(Match.identify(film,"test film 1994",80)==null);
+        String data=Cards.encode("Series A",2011,1,2,55,123,"The Crossing",null);
+        Cards.Target ep=new Cards.Target(data);
+        ep.alias("Seriál A");ep.episodeName("Prechod cez rieku");
+        Titles.remember(123,1,3,"Another Chapter");
+        check(Match.identify(ep,"series a s01e02 the crossing",3300).points==75);
+        check(Match.identify(ep,"serial a 2011 1x02 prechod cez rieku",3300).points==95);
+        check(Match.identify(ep,"s01e02 serial a sk",3300)!=null);
+        check(Match.identify(ep,"series a s01e02 another chapter cz",3300)==null);
+        check(Match.identify(ep,"series a s01e02 iny preklad",3300)!=null);
+        for(String bad:new String[]{"series a s01e03","series a s01e02 03","series a 1990 s01e02","series a s02e02",
+            "series a new s01e02","other series a s01e02","series a 1x02 1x03","series a s01e02 trailer"})
+            check(Match.identify(ep,bad,3300)==null);
+        String html="<link rel=\"canonical\" href=\"https://www.themoviedb.org/tv/123-test\">"+
+            "<meta property=\"og:title\" content=\"A &amp; B\"><p><strong>Původní název</strong> C&#39;s</p>";
+        check(Titles.parse(html,"/tv/123").equals(Arrays.asList("A & B","C's")));
+        check(Titles.parse(html,"/movie/123").isEmpty()&&Titles.parse(html,"/tv/12").isEmpty());
+        String path="/tv/123/season/1/episode/2/translations";
+        String translated=html.replace("123-test","123-test/season/1/episode/2/translations")+
+            "<div id=\"cs-CZ\"><table><h3>Prechod</h3></table></div>";
+        check(Titles.parse(translated,path).equals(Collections.singletonList("Prechod")));
+        check(Titles.parse(translated,path.replace("2/","3/")).isEmpty());
+        check(Titles.parse(translated.replace("Prechod","<span>&mdash;</span>"),path).isEmpty());
+        check(!Titles.same("/tv/1234-x","/tv/123")&&!Titles.same("/tv/123-x/season/1","/tv/123"));
+        JSONObject local=file(11,"Seriál A S01E02 SK.mkv",55);
+        JSONObject en=file(12,"Series A S01E02 EN.mkv",55);
+        JSONObject second=file(13,"Seriál A S01E02 SK.mkv",55);
+        JSONObject wrong=file(14,"Series A S02E02 SK.mkv",55);
+        String first=response(en,wrong),alt=response(local,second,en);
+        List<Cards.Pick> picks=Cards.select(ep,Arrays.asList(first,alt,"broken"),true);
+        check(picks.size()==2&&picks.get(0).video.title.contains("SK"));
+        MediaInfo stereo=new MediaInfo(),surround=new MediaInfo();
+        for(MediaInfo m:Arrays.asList(stereo,surround)){m.audio.add("SK");m.sound="AC-3";}
+        stereo.layout="2.0";surround.layout="5.1";
+        picks.get(0).describe(stereo,null,true,true);picks.get(1).describe(surround,null,true,true);
+        check(Cards.ORDER.compare(picks.get(0),picks.get(1))>0);
+        AtomicInteger queries=new AtomicInteger(),loads=new AtomicInteger();
+        Lookup lookup=new Lookup(new Lookup.Source(){
+            public String search(String q)throws Exception{
+                queries.incrementAndGet();
+                check(q.equals("Series A S01E02")||q.equals("Serial A S01E02"));
+                if(q.equals("Series A S01E02"))throw new java.io.IOException();
+                return alt;
+            }
+            public List<String> titles(String p,String lang){
+                loads.incrementAndGet();
+                return Arrays.asList(lang.isEmpty()?"Prechod cez rieku":"Seriál A");
+            }
+        });
+        try{
+            lookup.warm(123,true);
+            for(int i=0;i<2;i++)check(lookup.find(new Cards.Target(data),true).size()==2);
+            check(queries.get()==2&&loads.get()==3);
+            lookup.clear();check(lookup.find(new Cards.Target(data),true).size()==2);
+            check(queries.get()==4&&loads.get()==6);
+        }finally{lookup.clear();lookup.fs.shutdownNow();lookup.meta.shutdownNow();}
+        // A slow translation must not hold up the initial list, and its
+        // alternative public query must be available on the next refresh.
+        CountDownLatch release=new CountDownLatch(1),fetched=new CountDownLatch(1);
+        AtomicInteger hits=new AtomicInteger();
+        Lookup slow=new Lookup(new Lookup.Source(){
+            public String search(String q)throws Exception{
+                hits.incrementAndGet();
+                if(q.equals("Series A S01E02"))return first;
+                fetched.countDown();
+                return alt;
+            }
+            public List<String> titles(String p,String lang)throws Exception{
+                if(lang.isEmpty())return Collections.emptyList();
+                if(!release.await(6,TimeUnit.SECONDS))throw new AssertionError();
+                return Collections.singletonList("Seriál A");
+            }
+        });
+        try{
+            check(slow.find(new Cards.Target(data),true).size()==1);
+            release.countDown();
+            check(fetched.await(2,TimeUnit.SECONDS));
+            check(slow.find(new Cards.Target(data),true).size()==2&&hits.get()==2);
+        }finally{
+            release.countDown();slow.clear();slow.fs.shutdownNow();slow.meta.shutdownNow();
+        }
+        System.out.println("V12 alias merging, matching, episode checks, audio order, partial failure and cache OK");
+    }
+}

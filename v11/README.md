@@ -1,21 +1,38 @@
-# FastShare Direct V11.7 pre Nuvio TV 1.1.1
+# FastShare Direct V12 pre Nuvio TV 1.1.1
 
 Experimentálny doplnok CS3 pre Android TV. Cez Testovať nastavíš účet a môžeš vyskúšať samostatný prehrávač. Voliteľne sprístupníš zdroje aj na kartách filmov a seriálov. V diagnostike tlačidla Testovať sa môže zobraziť nula streamov, keďže otvára nastavenia.
 
 ## Aktualizácia zo série V11
 
-V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct V11. Skontroluj názov V11.7 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
+V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct V11. Skontroluj názov V12 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
 
 ## Zdroje na kartách Nuvia
 
-1. Otvor **FastShare Direct V11.7 → Testovať**. Pri hlásení „Relácia uložená“ už prihlasovanie vynechaj.
+1. Otvor **FastShare Direct V12 → Testovať**. Pri hlásení „Relácia uložená“ už prihlasovanie vynechaj.
 2. Vyber **Zapnúť zdroje v Nuviu → Zapnúť**. Funkcia je predvolene vypnutá. Rovnakým tlačidlom ju môžeš vypnúť.
 3. Zavri okno. Otvor v Nuviu film alebo konkrétnu epizódu seriálu a medzi zdrojmi vyhľadaj FastShare. Prehrávanie aj prednačítanie môže čerpať kredit FastShare. Používaj iba obsah, ku ktorému máš oprávnenie.
 4. Ak sa zdroje nezobrazia, vráť sa do Testovať a pozri si kód poslednej fázy. C0 znamená, že doplnok čaká na požiadavku. C1 až C3 označujú načítanie údajov z TMDB, C4 vyhľadávanie na FastShare, C5 žiadnu zhodu, C6 prípravu odkazov a C7 počet zdrojov odovzdaných Nuviu.
 
-Pri aktívnej funkcii používa doplnok poskytovateľa TMDB v Nuviu. FastShare dostane názov titulu, prípadne aj číslo série a epizódy. Nájde najviac 12 zdrojov podľa názvov súborov, roku, dostupnej dĺžky a rozlíšenia. Uprednostňuje označenia SK a CZ. Zoradenie môže Nuvio zmeniť. Pri seriáloch sa vyžaduje zhodný údaj napríklad S01E02 alebo 1x02. Tituly dostupné iba pod preloženým názvom a neštandardne označené epizódy môžu chýbať. Správnosť údajov v názve súboru nemožno zaručiť.
+## Ako V12 vyberá zdroje
 
-Pri seriáloch sa porovnáva celý názov pred označením epizódy a prípadný rok začiatku seriálu medzi názvom a číslom série. Doplnok vynecháva spojené epizódy. Keď sa aspoň 80 % z minimálne piatich rôznych veľkostí súborov zhodne na dĺžke v rozmedzí 6 % od mediánu, vyradí dĺžky odlišné o viac ako 9 % a zároveň viac ako 100 sekúnd. Môže tak chýbať predĺžená verzia. Pri rovnakom názve bez roku alebo nesprávne označenom videu môže dôjsť k zámene.
+Doplnok používa údaje o titule z Nuvia. Podľa identifikátora načíta verejné slovenské a české stránky titulu na www.themoviedb.org a pri seriáli aj preklady vybranej epizódy. FastShare dostane najviac štyri rozličné dopyty podľa dostupného hlavného, slovenského, českého a pôvodného názvu. Pri seriáli doplní číslo série a epizódy. Pre vyhľadávanie odstráni diakritiku, na karte zachová názov súboru. Vyhľadávanie cez mobilnú stránku v režime Testovať je naďalej manuálne.
+
+Doplnok vyraďuje konfliktné roky, iné série, epizódy, rozpoznané pokračovania, spojené epizódy, ukážky a bonusy. Film bez roku v názve potrebuje zhodnú dĺžku s odchýlkou najviac päť minút a názov dlhší ako tri znaky. Ďalšie verzie toho istého filmu môžu chýbať, najmä pri odlišnej dĺžke strihu.
+
+| Údaj pre interné hodnotenie zhody | Body |
+| --- | ---: |
+| Hlavný názov alebo alternatívny názov | 40 alebo 35 |
+| Zhodný rok | 25 |
+| Rozdiel dĺžky do dvoch minút alebo do piatich minút | 20 alebo 10 |
+| Zhodný názov epizódy | 15 |
+
+Pri seriáloch sa vyžaduje zhodný údaj napríklad S01E02 alebo 1x02. Názov epizódy, ktorý jednoznačne patrí inému dielu v zozname Nuvia, môže súbor vyradiť. Neznámy preklad sám osebe neprekáža. Ak sa aspoň 80 % z minimálne piatich rôznych veľkostí súborov zhodne na dĺžke v rozmedzí 6 % od mediánu, doplnok vyradí dĺžky odlišné o viac ako 9 % a zároveň viac ako 100 sekúnd.
+
+Po kontrole zhody doplnok uprednostní SK, potom CZ a EN, vyššie rozlíšenie, parametre zvuku preferovanej stopy, body za zhodu, pôvod informácie o jazyku a priemerný dátový tok. Odstráni rovnaké ID a kópie s rovnakým normalizovaným názvom, veľkosťou, dĺžkou, rozlíšením a príponou. Pre podrobnosti vyberie najviac 12 kandidátov vrátane jednej dostupnej 4K verzie. Po overení stôp zoradí výsledky znovu. Nuvio môže výsledné poradie zmeniť.
+
+Preklady sa načítavajú súbežne s hľadaním. Po nájdení aspoň štyroch kandidátov čaká doplnok na ostatné dopyty do 0,4 s, pri jednom až troch do 0,95 s. Celkový limit čakania na vyhľadávanie je 9 s. Načítanie titulu v Nuviu a režim kontroly stôp majú vlastné časy. **Pri malom počte výsledkov obnov zdroje po chvíli kruhovou šípkou.** Pomalšie verejné dopyty môžu medzitým dobehnúť. Pri výpadku prekladov funguje hlavný názov. Neštandardné označenie, chýbajúci rok, preklad či chybné údaje môžu viesť k zámene alebo chýbajúcemu výsledku.
+
+Verejné odpovede z vyhľadávania sa uchovávajú v pamäti najviac dve minúty, preklady najviac šesť hodín. Vypnutie zdrojov vymaže tieto vyrovnávacie pamäte. Doplnenie prekladov na pozadí samotné nespúšťa overovanie stôp ani prehrávanie.
 
 ## Stopy a zobrazenie
 
@@ -43,7 +60,7 @@ Prehrávač Nuvia dostane dočasnú adresu pre konkrétny súbor cez 127.0.0.1 n
 ## Samostatné prehrávanie cez Testovať
 
 1. V Nastaveniach otvor Pluginy a pridaj repozitár `https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/repo.json`. V10 môže zostať vypnutá.
-2. Vyber FastShare Direct V11.7 → Testovať → Skúsiť ukážku bez účtu. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
+2. Vyber FastShare Direct V12 → Testovať → Skúsiť ukážku bez účtu. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
 3. Ak už vidíš „Relácia uložená“, pokračuj výberom videa. Prihlasovacie údaje zadávaj iba v dialógu na TV. Na stránke otvorenej z QR kódu sa nikdy neprihlasuj.
 4. Mobilom na rovnakej dôveryhodnej Wi-Fi naskenuj aktuálny QR kód. Vyhľadaj vlastné video, na začiatok ideálne MP4 s H.264 a AAC. Pri výsledku stlač Vybrať na TV.
 5. Na TV skontroluj názov, zvoľ Prehrať výber z mobilu a potom ExoPlayer. Tlačidlom Android môžeš samostatne spustiť systémový prehrávač. FastShare môže čerpať kredit. OK pozastaví prehrávanie, vľavo a vpravo posúvajú po 10 sekundách, hore mení zvukovú stopu, Späť ukončí video. Podporované formáty závisia od TV boxu.
@@ -65,7 +82,7 @@ ExoPlayer má nastavený cieľ 4,5 s na štarte a 8,5 s po prerušení, načíta
 - Po potvrdení na TV doplnok načíta https://fastshare.cloud/login. Na odoslanie formulára použije dočasné cookies z tejto stránky. Meno alebo e-mail a heslo odošle priamo na https://fastshare.cloud/sql.php v tele jednej požiadavky HTTPS POST. Heslo nevkladá do adresy URL.
 - Ak odpoveď 302 alebo 303 neobsahuje reláciu na prehrávanie, doplnok môže nasledovať najviac tri presmerovania cez GET na vybrané stránky na https://fastshare.cloud. Vynechá parametre adresy aj fragment. Pri zmene domény alebo neznámej ceste sa zastaví. Po skončení pokusu vymaže dočasné cookies zo svojho zásobníka.
 - Na prehrávanie sa vyžaduje relácia FASTSHARE platná pre dátové servery na fastshare.cloud. Pri aktualizácii ostáva rovnaké úložisko relácie a nastavení.
-- V11.7 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
+- V12 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
 - QR kód otvorí dočasnú lokálnu stránku HTTP na štyri minúty. Stránka môže vyhľadávať, meniť filter a navrhnúť video. Prehratie vyžaduje potvrdenie na TV. Kód nesprístupňuje prihlasovací formulár, cookie ani adresy súborov cez lokálne rozhranie. Identifikátor testu a filter sa zdieľajú s V10.
 - V režime Testovať je automatické skrytie ešte pred prehrávaním možné iba pri výslovnom označení v názve. Pred spustením zvuku sa používa aj zoznam stôp, ktorý poskytol prehrávač. S aktívnym filtrom sa video iba s RU a/alebo UA zvukom zastaví. Ďalší alebo neznámy jazyk video ponechá. Na načítanie stôp sa už môžu preniesť dáta.
 - Prihlásenie, Android Keystore, obraz, zvuk a posun treba potvrdiť na skutočnom zariadení. Hlásenie „Relácia uložená“ potvrdzuje lokálny záznam, nie jeho platnosť na serveri.

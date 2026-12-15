@@ -8,6 +8,7 @@ public final class Checks {
         LoginChecks.run();
         StreamChecks.run();
         CardChecks.run();
+        MatchingChecks.run();
         MetadataChecks.run();
         String url="https://data1.fastshare.cloud/download.php?id=12345678";
         check(Fast.allowed(url));

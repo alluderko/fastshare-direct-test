@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V11.7",
-  "description": "V11.7 · Karty zdrojov bez hodnotenia filmu či seriálu.",
+  "name": "FastShare Direct V12",
+  "description": "V12 · Viacjazyčné hľadanie, presnejšie párovanie epizód a radenie zdrojov.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

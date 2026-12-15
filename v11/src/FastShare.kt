@@ -17,15 +17,16 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V11.7"
+    override fun getName() = "FastShare Direct V12"
     override fun getUseMetaLoadResponse() = true
 
-    private fun tag(value: Any?): Any? {
+    private fun tag(value: Any?, id: Int): Any? {
         when (value) {
-            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration)
+            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration, id, null, null)
             is TvSeriesLoadResponse -> for (ep in value.episodes) {
+                Titles.remember(id, ep.season, ep.episode, ep.name)
                 ep.data = if (ep.season != null && ep.episode != null)
-                    Cards.encode(value.name, value.year, ep.season, ep.episode, null) else "FSD14:"
+                    Cards.encode(value.name, value.year, ep.season, ep.episode, ep.runTime, id, ep.name, ep.date) else "FSD14:"
             }
             else -> { Panel.Pref(context).report("C2 · chýbajú údaje o titule");return null }
         }
@@ -40,14 +41,16 @@ class Probe(private val context: Context) : TmdbProvider() {
         if (url == null || c == null || !url.matches(Regex("https://www\\.themoviedb\\.org/(movie|tv)/[0-9]{1,10}"))) return null
         if (!Panel.Pref(context).cards() || !Vault(context).saved()) return null
         Panel.Pref(context).report("C1 · načítanie titulu z TMDB")
+        val id = url.substringAfterLast("/").toIntOrNull() ?: return null
+        Lookup.live.warm(id, url.contains("/tv/"))
         val wrapped = object : Continuation<Any?> {
             override val context = c.context
             override fun resumeWith(result: Result<Any?>) {
-                (c as Continuation<Any?>).resumeWith(result.mapCatching { tag(it) })
+                (c as Continuation<Any?>).resumeWith(result.mapCatching { tag(it, id) })
             }
         }
         val value = super.load(url, wrapped)
-        return if (value === COROUTINE_SUSPENDED) value else tag(value)
+        return if (value === COROUTINE_SUSPENDED) value else tag(value, id)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -65,10 +68,7 @@ class Probe(private val context: Context) : TmdbProvider() {
         try {
             prefs.report("C4 · vyhľadávanie na FastShare")
             val t = Cards.Target(data)
-            var picks = Cards.select(t, Search.fetch(t.query()), prefs.filter())
-            if (picks.isEmpty() && t.episode >= 0 && prefs.cards()) {
-                picks = Cards.select(t, Search.fetch(t.title), prefs.filter())
-            }
+            var picks = Lookup.live.find(t, prefs.filter())
             if (picks.isNotEmpty() && prefs.cards()) {
                 picks = Details.enrich(picks, prefs.access(vault), prefs.filter(), prefs.original())
             }
