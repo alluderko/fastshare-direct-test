@@ -11,8 +11,8 @@ final class Search {
         return text.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
                    .replace("\"","&quot;").replace("'","&#39;");
     }
-    static String search(String q, boolean filter, Map<String,Fast.Video> choices) throws Exception {
-        try{return render(fetch(q),filter,choices);}
+    static String search(String q, Map<String,Fast.Video> choices) throws Exception {
+        try{return render(fetch(q),choices);}
         catch(Fast.Problem e){return "<h2>"+escape(e.display)+"</h2>";}
     }
     static String fetch(String q)throws Exception{
@@ -35,11 +35,11 @@ final class Search {
             return data.toString("UTF-8");
         } finally { c.disconnect(); }
     }
-    static String render(String raw, boolean filter, Map<String,Fast.Video> choices) throws Exception {
+    static String render(String raw, Map<String,Fast.Video> choices) throws Exception {
         JSONObject s=new JSONObject(raw).getJSONObject("search");
         JSONArray files=s.optJSONArray("file");
         if(files==null){files=new JSONArray(); if(s.optJSONObject("file")!=null)files.put(s.optJSONObject("file"));}
-        int videos=0,hidden=0,hd=0;
+        int videos=0,hd=0;
         StringBuilder rows=new StringBuilder();
         for(int i=0;i<files.length();i++){
             JSONObject f=files.optJSONObject(i);
@@ -47,7 +47,6 @@ final class Search {
             String name=f.optString("filename","").trim();
             if(!name.toLowerCase(Locale.ROOT).matches(".+\\.(mp4|mkv|avi|m4v|mov|webm|ts|wmv|mpg|mpeg)"))continue;
             videos++;
-            if(filter && Language.exclusiveLabel(name)){hidden++; continue;}
             String res=f.optString("resolution","").trim().replace("coded_","");
             if(!res.matches("[0-9]{3,4}p|[0-9]{2,5}[x×][0-9]{2,5}( px)?"))res="Bez rozlíšenia";else hd++;
             JSONObject size=f.optJSONObject("data"); long bytes=size==null?0:size.optLong("value",0);
@@ -67,8 +66,8 @@ final class Search {
             }
             rows.append("</li>");
         }
-        return "<h2>Videá na stránke: "+(videos-hidden)+"</h2><p>Načítané súbory: "+files.length()+
-          " / "+s.optInt("total",files.length())+"<br>S rozlíšením: "+hd+" · Skryté: "+hidden+
+        return "<h2>Videá na stránke: "+videos+"</h2><p>Načítané súbory: "+files.length()+
+          " / "+s.optInt("total",files.length())+"<br>S rozlíšením: "+hd+
           "</p><ol>"+rows+"</ol>";
     }
 }

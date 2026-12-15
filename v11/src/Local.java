@@ -88,7 +88,7 @@ final class Local implements Closeable, Runnable {
             }else if("search".equals(p.get("action"))){
                 q=p.containsKey("q")?p.get("q").trim():"";
                 if(q.length()==0||q.length()>70)msg="Zadaj názov do 70 znakov.";
-                else try{choices.clear();results=Search.search(q,settings.filter(),choices);}
+                else try{choices.clear();results=Search.search(q,choices);}
                 catch(UnknownHostException e){msg="Sieť nenašla fastshare.cz. Skontroluj pripojenie TV boxu.";}
                 catch(SocketTimeoutException e){msg="FastShare neodpovedal včas. Skús to znova.";}
                 catch(javax.net.ssl.SSLException e){msg="TV box neoveril zabezpečené spojenie s FastShare.";}

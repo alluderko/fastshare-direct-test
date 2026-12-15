@@ -1,9 +1,9 @@
 [
   {
-    "name": "FastShare Direct V12.1",
+    "name": "FastShare Direct V12.2",
     "internalName": "FastShareDirectV11",
-    "version": 121,
-    "description": "V12.1 · Kompaktné karty, doplnenie jazykov stôp a posledný prehrávaný zdroj.",
+    "version": 122,
+    "description": "V12.2 · Karty variantu C, grafické odznaky Fusion a voliteľné údaje o zvuku.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.1.cs3",
-    "fileSize": 83324
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.2.cs3",
+    "fileSize": 83442
   }
 ]

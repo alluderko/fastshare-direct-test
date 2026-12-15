@@ -24,7 +24,7 @@ public final class Checks {
         JSONObject f=new JSONObject().put("filename","<x> SK RU.mp4").put("download_url",url);
         JSONObject s=new JSONObject().put("search",new JSONObject().put("file",f));
         Map<String,Fast.Video> choices=new HashMap<>();
-        String page=Search.render(s.toString(),true,choices);
+        String page=Search.render(s.toString(),choices);
         check(page.contains("&lt;x&gt;")&&!page.contains("download.php")&&choices.size()==1);
         check(!Page.html("test",true,"","","").contains("type=password"));
         System.out.println("Session parsing, video host, range and UI checks OK");

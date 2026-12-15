@@ -40,11 +40,11 @@ final class CardChecks {
             .put(file(11,"Testing 2020 SK.mp4",90));
         String raw=new JSONObject().put("search",new JSONObject().put("file",list)).toString();
         Cards.Target film=new Cards.Target(Cards.encode("Test",2020,null,null,90));
-        List<Cards.Pick> films=Cards.select(film,raw,true);
-        check(films.size()==2&&films.get(0).video.title.contains("SK-RU"));
-        check(Cards.select(film,raw,false).size()==3);
+        List<Cards.Pick> films=Cards.select(film,raw);
+        check(films.size()==3&&films.get(0).video.title.contains("SK-RU"));
+        check(films.stream().anyMatch(p->p.video.title.contains("[Audio: RU only]")));
         Cards.Target show=new Cards.Target(Cards.encode("Test",null,1,2));
-        check(show.query().equals("Test S01E02")&&Cards.select(show,raw,true).size()==2);
+        check(show.query().equals("Test S01E02")&&Cards.select(show,raw).size()==2);
         String[] cases={"Dexter.S01E02.CZ","Dexter New Blood S01E02","Dexter.S01E02-E03",
             "Dexter S01E02E03","Dexter S01E02 S01E03","Dexter (2021) S01E02","Dexter S02E02",
             "Dexter 1x02-03","Dexter 1x02 SK","Dexter (2006) S01.E02 CZ","Dexter S01E20",
@@ -54,26 +54,26 @@ final class CardChecks {
         for(int i=0;i<cases.length;i++)shows.put(file(i+100,cases[i]+".mkv",50));
         String series=new JSONObject().put("search",new JSONObject().put("file",shows)).toString();
         Cards.Target dexter=new Cards.Target(Cards.encode("Dexter",2006,1,2));
-        List<Cards.Pick> matches=Cards.select(dexter,series,true);
+        List<Cards.Pick> matches=Cards.select(dexter,series);
         Set<String> expected=new HashSet<>();
         for(int i:new int[]{0,8,9,13,16})expected.add(cases[i]+".mkv");
         for(Cards.Pick p:matches){
             check(expected.remove(p.video.title));
-            p.describe(null,null,true,true);
+            p.describe(null,null,true,true,true);
             check(p.name.startsWith("S01E02")&&!p.label.contains("TMDB")&&!p.label.contains("⭐")&&!p.label.endsWith("\n"));
         }
         check(expected.isEmpty());
         // A cached V11.6 request may still include the old rating field.
         Cards.Target old=new Cards.Target("FSD14:[\"Test\",2020,-1,-1,90,82]");
-        for(Cards.Pick p:Cards.select(old,raw,true)){
-            p.describe(null,null,true,true);
+        for(Cards.Pick p:Cards.select(old,raw)){
+            p.describe(null,null,true,true,true);
             check(!p.label.contains("TMDB")&&!p.label.contains("⭐")&&!p.label.endsWith("\n"));
         }
         String[] bad={"Test 2020 2019","Test 2020 CAMRip","Test S01E02 2020","Test 2020 teaser",
             "Test III 2020","Another Test","Test Other","Test 2019","Test (2020) trailer"};
         for(String name:bad){
             String data=new JSONObject().put("search",new JSONObject().put("file",file(70,name+".mkv",90))).toString();
-            check(Cards.select(film,data,false).isEmpty());
+            check(Cards.select(film,data).isEmpty());
         }
         JSONArray lengths=new JSONArray();
         for(int i=0;i<6;i++){
@@ -82,20 +82,20 @@ final class CardChecks {
             lengths.put(row);
         }
         String different=new JSONObject().put("search",new JSONObject().put("file",lengths)).toString();
-        check(Cards.select(show,different,true).size()==5);
+        check(Cards.select(show,different).size()==5);
         String m=Recent.key(new Cards.Target(Cards.encode("Test",2020,null,null,90,10,null,null)));
         String ep=Recent.key(new Cards.Target(Cards.encode("Test",2020,1,1,90,10,null,null)));
         String other=Recent.key(new Cards.Target(Cards.encode("Test",2020,1,2,90,10,null,null)));
-        String second=Recent.file(films.get(1).video);
+        String second=Recent.file(films.stream().filter(p->p.video.title.equals("Test 2020.mkv")).findFirst().get().video);
         String saved=Recent.mark(Recent.mark("",ep,"3/123"),m,second);
         check(Recent.get(saved,ep).equals("3/123")&&Recent.get(saved,other).isEmpty());
         check(!saved.contains("http")&&!saved.contains("Test")&&Recent.key(film).isEmpty());
         film.recent=Recent.get(saved,m);
-        Cards.Pick top=Cards.select(film,raw,true).get(0);
-        top.describe(null,null,true,false);
+        Cards.Pick top=Cards.select(film,raw).get(0);
+        top.describe(null,null,true,false,false);
         check(top.last&&Recent.file(top.video).equals(second)&&top.name.contains("Naposledy"));
         MediaInfo ru=new MediaInfo();ru.embedded=true;ru.audio.add("RU");
-        top.describe(null,ru,true,false);check(top.hidden);
+        top.describe(null,ru,true,false,false);check(top.hidden);
         for(int i=1;i<=100;i++)saved=Recent.mark(saved,"s"+i+"/1/2",second);
         check(saved.split("\n").length==80&&Recent.get(saved,m).isEmpty());
         StreamChecks.Origin o=new StreamChecks.Origin();

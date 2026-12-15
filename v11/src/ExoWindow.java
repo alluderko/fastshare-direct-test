@@ -18,7 +18,7 @@ final class ExoWindow implements androidx.media3.common.Player.Listener {
     private final Reader reader;
     private final boolean filter;
     private ExoPlayer engine;
-    private boolean closed,permitted,paused,details;
+    private boolean closed,permitted,paused,details,restrictedAudio;
     private String message="";
     private long until;
     private final List<TrackSelectionOverride> audio=new ArrayList<>();
@@ -144,8 +144,9 @@ final class ExoWindow implements androidx.media3.common.Player.Listener {
                     languages.add(lang);
                 }
             }
+            restrictedAudio=filter&&Language.hide(all,true);
             if(!found)return;
-            if(filter&&Language.hide(all,true)){fail("Video obsahuje iba RU alebo UA zvuk. Filter môžeš vypnúť v mobile.");return;}
+            if(engine.getPlaybackState()==androidx.media3.common.Player.STATE_READY&&rejectRestrictedAudio())return;
             if(video&&!decodable){fail("E04 · Prehrávač nepodporuje obrazovú stopu. Skús iný súbor alebo voľbu Android.");return;}
             if(!permitted){
                 permitted=true;engine.setPlayWhenReady(!paused);
@@ -156,9 +157,15 @@ final class ExoWindow implements androidx.media3.common.Player.Listener {
         if(closed)return;
         if(state==androidx.media3.common.Player.STATE_ENDED){window.dismiss();return;}
         if(state==androidx.media3.common.Player.STATE_READY){
+            if(rejectRestrictedAudio())return;
             if(!permitted){fail("E06 · Chýbajú údaje o stopách.");return;}
             notice("OK · pauza     ←  → · 10 s     ↑ · zvuk     ↓ · diagnostika     Späť · koniec");
         }
+    }
+    private boolean rejectRestrictedAudio(){
+        if(!restrictedAudio)return false;
+        fail("Video obsahuje iba RU alebo UA zvuk. Filter môžeš vypnúť v mobile.");
+        return true;
     }
     @Override public void onPlayerError(PlaybackException e){
         if(closed)return;

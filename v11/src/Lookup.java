@@ -100,10 +100,10 @@ final class Lookup {
     private synchronized void pause(long nanos)throws InterruptedException{
         if(nanos>0)NANOSECONDS.timedWait(this,Math.min(nanos,MILLISECONDS.toNanos(35)));
     }
-    List<Cards.Pick> find(Cards.Target t,boolean filter)throws Exception{
-        return find(t,filter,null);
+    List<Cards.Pick> find(Cards.Target t)throws Exception{
+        return find(t,null);
     }
-    List<Cards.Pick> find(Cards.Target t,boolean filter,java.util.function.Consumer<List<Cards.Pick>> early)throws Exception{
+    List<Cards.Pick> find(Cards.Target t,java.util.function.Consumer<List<Cards.Pick>> early)throws Exception{
         long version=generation;
         long start=System.nanoTime(),limit=start+SECONDS.toNanos(9);
         boolean show=t.episode>=0;
@@ -146,7 +146,7 @@ final class Lookup {
             boolean finished=translations.isEmpty()&&read.size()==work.size();
             long now=System.nanoTime();
             if(dirty&&(finished||now>=cutoff||cutoff==limit&&!raw.isEmpty())){
-                result=Cards.select(t,raw,filter);dirty=false;
+                result=Cards.select(t,raw);dirty=false;
                 if(!result.isEmpty()&&!finished&&now<cutoff&&early!=null){
                     early.accept(result.subList(0,Math.min(4,result.size())));
                     early=null;

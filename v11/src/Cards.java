@@ -72,17 +72,18 @@ final class Cards {
         String name,label,episode="";
         int languageRank,soundRank,sourceRank;
         boolean hidden,last;
-        boolean dense;
         Pick(Fast.Video v,int height,int points,String slug,String rest){
             video=v;quality=height;base=points;
             ext=v.title.substring(v.title.lastIndexOf('.')+1).toUpperCase(Locale.ROOT);
             hint=MediaInfo.hints(rest);
+            if(hint.hdr.equals("HDR10")&&MediaInfo.dynamicRange(v.title.toLowerCase(Locale.ROOT)).equals("HDR10+"))
+                hint.hdr="HDR10+";
             String id=v.url.substring(v.url.lastIndexOf('=')+1);
             page=slug.matches("[a-zA-Z0-9._-]{1,290}")&&!slug.startsWith(".")?
                 "https://fastshare.cloud/"+id+"/"+slug:"";
-            describe(null,null,false,false);
+            describe(null,null,false,false,false);
         }
-        void describe(MediaInfo web,MediaInfo file,boolean filter,boolean original){
+        void describe(MediaInfo web,MediaInfo file,boolean filter,boolean codecs,boolean original){
             if(web==null)web=new MediaInfo();
             boolean indexed=file!=null&&file.embedded;
             boolean reported=!web.audio.isEmpty();
@@ -90,11 +91,9 @@ final class Cards {
             List<String> audio=chosen.audio;
             boolean fromName=!indexed&&!reported;
             boolean ambiguous=audio.contains("?")||chosen.fromTitle;
-            boolean conflict=indexed?reported&&!Language.hide(web.audio,true):
-                reported&&!hint.audio.isEmpty()&&!Language.hide(hint.audio,true);
-            hidden=filter&&((!fromName&&!conflict&&!ambiguous&&Language.hide(audio,true))||
-                (fromName&&Language.exclusiveLabel(video.title)));
-            CardText.render(this,web,indexed?file:null,original);
+            boolean conflict=(reported&&!Language.hide(web.audio,true))||
+                (!hint.audio.isEmpty()&&!Language.hide(hint.audio,true));
+            hidden=filter&&indexed&&!conflict&&!ambiguous&&Language.hide(audio,indexed);
             if(indexed)audio=CardText.languages(file,web);
             String preferred=audio.contains("SK")?"SK":audio.contains("CZ")?"CZ":audio.contains("EN")?"EN":"";
             languageRank=preferred.equals("SK")?3:preferred.equals("CZ")?2:preferred.equals("EN")?1:0;
@@ -110,6 +109,7 @@ final class Cards {
                     codec.equals("DTS")||codec.equals("E-AC-3")?2:codec.isEmpty()?0:1;
                 soundRank=Math.max(soundRank,channels*10+format);
             }
+            if(!hidden)CardText.render(this,web,indexed?file:null,codecs,original);
         }
         double rate(){return video.seconds<=0?0:video.bytes/(double)video.seconds;}
     }
@@ -139,10 +139,10 @@ final class Cards {
             list.removeIf(p->p.video.seconds>0&&Math.abs(p.video.seconds-mid)>Math.max(100,mid*0.09));
     }
 
-    static List<Pick> select(Target target,String raw,boolean filter)throws Exception{
-        return select(target,Collections.singletonList(raw),filter);
+    static List<Pick> select(Target target,String raw)throws Exception{
+        return select(target,Collections.singletonList(raw));
     }
-    static List<Pick> select(Target target,List<String> pages,boolean filter)throws Exception{
+    static List<Pick> select(Target target,List<String> pages)throws Exception{
         List<Pick> result=new ArrayList<>();
         Set<String> seen=new HashSet<>();
         for(String raw:pages){
@@ -150,7 +150,7 @@ final class Cards {
             try{s=new JSONObject(raw).getJSONObject("search");}catch(JSONException malformed){continue;}
             JSONArray files=s.optJSONArray("file");
             if(files==null){files=new JSONArray();if(s.optJSONObject("file")!=null)files.put(s.optJSONObject("file"));}
-            collect(target,files,filter,result,seen);
+            collect(target,files,result,seen);
         }
         if(target.episode>=0)episodeLengths(result);
         result.sort(ORDER);
@@ -166,7 +166,7 @@ final class Cards {
         if(uhd!=null&&selected.size()==12&&!selected.contains(uhd))selected.set(11,uhd);
         return selected;
     }
-    static void collect(Target target,JSONArray files,boolean filter,List<Pick> result,Set<String> seen){
+    static void collect(Target target,JSONArray files,List<Pick> result,Set<String> seen){
         for(int i=0;i<files.length();i++){
             JSONObject f=files.optJSONObject(i);if(f==null)continue;
             String name=f.optString("filename","").replaceAll("[\\p{Cntrl}\\p{Cf}]"," ").trim();
@@ -190,7 +190,6 @@ final class Cards {
                 else if(width>=1880&&height>=750&&height<=1080)height=1080;
                 else if(width>=1260&&height>=500&&height<=720)height=720;
             }
-            if(filter&&Language.exclusiveLabel(name))continue;
             Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds),height,match.points,f.optString("url",""),match.rest);
             if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
             pick.last=!target.recent.isEmpty()&&target.recent.equals(Recent.file(pick.video));

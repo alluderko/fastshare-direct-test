@@ -31,8 +31,13 @@ final class Panel {
         void report(String text){if(cards())store.edit().putString("cardStatus",text).apply();}
         int metadata(){return store.getInt("metadata",1);}
         void metadata(int mode){store.edit().putInt("metadata",mode).apply();}
-        int density(){return store.getInt("density",store.getBoolean("filename",false)?2:1);}
-        void density(int mode){store.edit().putInt("density",mode).apply();}
+        boolean audioCodecs(){return store.getBoolean("audioCodecs",false);}
+        boolean filename(){
+            return store.getBoolean("cardFilename",store.getInt("density",store.getBoolean("filename",false)?2:1)==2);
+        }
+        void cardDisplay(boolean codecs,boolean filename){
+            store.edit().putBoolean("audioCodecs",codecs).putBoolean("cardFilename",filename).apply();
+        }
         String recent(String key){return Recent.get(store.getString("recent",""),key);}
         void played(String key,String item){
             synchronized(Pref.class){
@@ -88,7 +93,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.1").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.2").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -179,7 +184,7 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12.1");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12.2");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));
@@ -194,20 +199,21 @@ final class Panel {
                 close.setOnClickListener(v->d.dismiss());
                 final Dialog[] child={null};
                 options.setOnClickListener(v->{
-                    final String[] formats={"Úsporné · 2 riadky","Kompaktné · 3 riadky","Podrobné · aj názov súboru"};
-                    int format=prefs.density();
                     final String[] items={"Rýchlo · iba názvy súborov","Detail · verejné údaje FastShare",
                         "Overiť stopy zo súborov · môže čerpať kredit",
-                        "Rozloženie · "+formats[format],
+                        "Zvukové kodeky a názov súboru",
                         (prefs.filter()?"Vypnúť":"Zapnúť")+" filter výlučne RU/UA zvuku",
                         "Vymazať posledné prehrávané zdroje"};
                     items[prefs.metadata()]="✓  "+items[prefs.metadata()];
                     child[0]=new AlertDialog.Builder(a).setTitle("Stopy a zobrazenie")
                         .setItems(items,(x,choice)->{
                             if(choice==3){
-                                formats[format]="✓  "+formats[format];
-                                child[0]=new AlertDialog.Builder(a).setTitle("Rozloženie výsledkov")
-                                    .setItems(formats,(dialog,index)->prefs.density(index)).setNegativeButton("Späť",null).show();
+                                boolean[] display={prefs.audioCodecs(),prefs.filename()};
+                                child[0]=new AlertDialog.Builder(a).setTitle("Zobrazenie výsledkov")
+                                    .setMultiChoiceItems(new String[]{"Zvukové kodeky","Pôvodný názov súboru"},display,
+                                        (dialog,index,checked)->display[index]=checked)
+                                    .setPositiveButton("Uložiť",(dialog,index)->prefs.cardDisplay(display[0],display[1]))
+                                    .setNegativeButton("Späť",null).show();
                                 return;
                             }
                             if(choice==5){

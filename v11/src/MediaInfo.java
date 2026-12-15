@@ -7,7 +7,7 @@ import java.text.Normalizer;
 final class MediaInfo {
     final List<String> audio=new ArrayList<>(), subs=new ArrayList<>();
     final List<String> codecs=new ArrayList<>(), layouts=new ArrayList<>();
-    String video="",sound="",layout="",fps="",rate="";
+    String video="",hdr="",sound="",layout="",fps="",rate="";
     boolean embedded,hasSubs,fromTitle;
     static String plain(String s){
         return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.ROOT);
@@ -73,6 +73,16 @@ final class MediaInfo {
         Matcher m=Pattern.compile(pattern).matcher(s);
         return m.find()?m.group(1).trim():"";
     }
+    private static final Pattern DOLBY_VISION=Pattern.compile("\\b(?:dolby[ ._-]+vision|dovi|dv)\\b");
+    private static final Pattern HDR10_PLUS=Pattern.compile("\\bhdr10(?:[ ._-]*\\+|[ ._-]*plus\\b)");
+    private static final Pattern DYNAMIC_RANGE=Pattern.compile("\\b(hdr10|hlg|hdr|sdr)\\b");
+    private static final Pattern RELEASE_CODEC=Pattern.compile("\\b(hevc|[xh] ?26[45]|avc|av0?1|vp0?9|mpeg [24])\\b");
+    static String dynamicRange(String text){
+        if(DOLBY_VISION.matcher(text).find())return "Dolby Vision";
+        if(HDR10_PLUS.matcher(text).find())return "HDR10+";
+        Matcher m=DYNAMIC_RANGE.matcher(text);
+        return m.find()?m.group(1).toUpperCase(Locale.ROOT):"";
+    }
     private static void languages(List<String> list,String s){
         if(!s.isEmpty())for(String token:s.split("[,;/|+]",-1)){
             if(list.size()>=48){list.add("?");break;}
@@ -95,6 +105,7 @@ final class MediaInfo {
         String v=start<0?"":s.substring(start,split>start?split:s.length());
         String a=split<0?"":s.substring(split);
         info.video=codec(find(v,"kodek: *([^\\n]{1,160})"),true);
+        info.hdr=dynamicRange(find(v,"(?:format hdr|hdr format|hdr|dynamic range): *([^\\n]{1,160})"));
         info.sound=codec(find(a,"kodek: *([^\\n]{1,160})"),false);
         String fps=find(v,"(?:pocet snimku za vterinu|fps): *(\\d{1,3}(?:[.,]\\d{1,3})?)");
         if(!fps.isEmpty())info.fps=fps.replace('.',',')+" fps";
@@ -110,6 +121,12 @@ final class MediaInfo {
         MediaInfo info=new MediaInfo();
         String s=Cards.norm(title.replaceFirst("\\.[a-zA-Z0-9]{2,4}$","")).replaceAll("\\b(cz|sk|cs|en|eng)(tit(?:ulky)?|subs?|dab(?:ing)?)\\b","$1 $2");
         s=s.replaceAll("\\b(cz|sk|en|eng)(cz|sk|en|eng)\\b","$1 $2");
+        Matcher video=RELEASE_CODEC.matcher(s);
+        if(video.find()){
+            String tag=video.group(1);
+            info.video=codec(tag.startsWith("mpeg ") ? tag.replace(' ','-') : tag.replace(" ",""),true);
+        }
+        info.hdr=dynamicRange(s);
         String[] parts=s.split(" ");
         for(int i=0;i<parts.length;i++){
             if(!parts[i].matches("cz|cs|ces|sk|slk|slo|en|eng|de|ger|hu|pl|ru|rus|ua|ukr|cesky|slovensky|anglicky"))continue;

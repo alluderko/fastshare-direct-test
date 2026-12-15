@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V12.1",
-  "description": "V12.1 · Kompaktné karty, doplnenie jazykov stôp a posledný prehrávaný zdroj.",
+  "name": "FastShare Direct V12.2",
+  "description": "V12.2 · Karty variantu C, grafické odznaky Fusion a voliteľné údaje o zvuku.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

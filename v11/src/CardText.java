@@ -45,13 +45,14 @@ final class CardText {
         }
         return match;
     }
-    static String audio(MediaInfo file,MediaInfo web,MediaInfo hint){
+    static String audio(MediaInfo file,MediaInfo web,MediaInfo hint,boolean showCodecs){
         if(file==null){
             boolean guess=web.audio.isEmpty();
             String langs=MediaInfo.languages(guess?hint.audio:web.audio,5);
             if(langs.isEmpty())langs="Jazyk neuvedený";
             else if(guess)langs+=" (názov)";
-            return "🎧 "+row(langs,(web.sound+" "+web.layout).trim());
+            String format=((showCodecs?web.sound:"")+" "+web.layout).trim();
+            return web.audio.size()==1?(langs+" "+format).trim():row(langs,format);
         }
         List<String> tracks=new ArrayList<>(),langs=languages(file,web);
         int layoutIndex=compatible(file,web);
@@ -60,14 +61,15 @@ final class CardText {
             String codec=i<file.codecs.size()?file.codecs.get(i):"";
             String channels=i<file.layouts.size()?file.layouts.get(i):"";
             if(i==layoutIndex)channels=web.layout;
-            if(codec.equals("MP4A")||!file.sound.isEmpty())codec="";
-            String tag=lang.equals("?")?"Neznámy":flag(lang);
+            if(codec.isEmpty())codec=file.sound;
+            if(codec.equals("MP4A"))codec="";
+            if(codec.isEmpty()&&langs.size()==1)codec=web.sound;
+            if(!showCodecs)codec="";
+            String graphic=flag(lang);
+            String tag=lang.equals("?")?"Neznámy":graphic.equals(lang)?lang:graphic+" "+lang;
             tracks.add((tag+" "+codec+" "+channels).trim().replace("  "," ")+
                 (lang.equals(file.audio.get(i))?"":" (web)"));
         }
-        String common=file.sound.equals("MP4A")?"":file.sound;
-        if(common.isEmpty()&&file.audio.size()==1&&file.codecs.size()==1&&
-            (file.codecs.get(0).isEmpty()||file.codecs.get(0).equals("MP4A")))common=web.sound;
         String suffix=file.fromTitle?" (názov stopy)":!file.audio.contains("?")?" ✓":"";
         if(langs.contains("?")){
             List<String> extra=new ArrayList<>(web.audio);
@@ -75,14 +77,15 @@ final class CardText {
             if(!extra.isEmpty())suffix+=" · "+MediaInfo.languages(extra,4)+" (web)";
             else if(web.audio.isEmpty()&&!hint.audio.isEmpty())suffix+=" · "+MediaInfo.languages(hint.audio,3)+" (názov)";
         }
-        return "🎧 "+row(String.join(" · ",tracks)+suffix,common);
+        return String.join(" · ",tracks)+suffix;
     }
-    static void render(Cards.Pick p,MediaInfo web,MediaInfo file,boolean original){
+    static void render(Cards.Pick p,MediaInfo web,MediaInfo file,boolean codecs,boolean original){
         Fast.Video v=p.video;
-        String codec=file!=null&&!file.video.isEmpty()?file.video:web.video;
+        String codec=file!=null&&!file.video.isEmpty()?file.video:!web.video.isEmpty()?web.video:p.hint.video;
+        String hdr=!web.hdr.isEmpty()?web.hdr:p.hint.hdr;
         String quality=p.quality==2160?"4K":p.quality==4320?"8K":p.quality>0?p.quality+"p":"";
-        String headline=row(p.last?"▶ Naposledy":"",p.episode,quality);
-        String sound=audio(file,web,p.hint);
+        String picture=row(quality,hdr,codec);
+        String sound=audio(file,web,p.hint,codecs);
         String size=String.format(Locale.ROOT,"%.2f GB",v.bytes/1e9).replace('.',',');
         String time=v.seconds>0?((v.seconds+30)/60)+" min":"";
         String rate=v.bitrate().replace('.',',');
@@ -90,18 +93,12 @@ final class CardText {
         List<String> subs=file!=null?languagesForSubs(file,web):web.subs;
         boolean guess=file==null&&subs.isEmpty()&&!web.hasSubs&&!p.hint.subs.isEmpty();
         if(guess)subs=p.hint.subs;
-        String titles=!subs.isEmpty()?(original?"Titulky ":"Tit. ")+MediaInfo.languages(subs,4)+(guess?" (názov)":""):
+        String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?" (názov)":""):
             file==null&&web.hasSubs?"Titulky áno":"";
-        p.name=row(headline,codec,p.ext,web.fps);
-        if(original){
-            p.label=v.title+"\n"+sound+"\n"+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time)
-                +(titles.isEmpty()?"":"\n"+titles);
-        }else if(p.dense){
-            p.name=row(headline,sound.replace("🎧 ",""));
-            p.label=row(codec,p.ext,web.fps,size,rate,time,titles);
-        }else{
-            p.label=sound+"\n"+row(size,rate,time,titles);
-        }
+        // Nuvio's Fusion rules match this segment and can place the graphics above the text.
+        p.name=row(p.last?"▶ Naposledy":"",p.episode,sound,picture.isEmpty()?"":"📺 ["+picture+"]");
+        p.label=(titles.isEmpty()?"":titles+"\n")+row(size,rate,time,p.ext,web.fps)
+            +(original?"\n"+v.title:"");
     }
     static List<String> languagesForSubs(MediaInfo file,MediaInfo web){
         if(!file.subs.contains("?")||web.subs.isEmpty())return file.subs;

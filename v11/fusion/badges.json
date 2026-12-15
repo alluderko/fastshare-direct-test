@@ -1,0 +1,168 @@
+{
+  "groups": [
+    {
+      "id": "resolution",
+      "name": "Resolution",
+      "color": "#FFCD73"
+    },
+    {
+      "id": "hdr",
+      "name": "HDR",
+      "color": "#D2BBFA"
+    },
+    {
+      "id": "video-codec",
+      "name": "Video codec",
+      "color": "#8193AA"
+    }
+  ],
+  "filters": [
+    {
+      "id": "8k",
+      "groupId": "resolution",
+      "name": "8K UHD",
+      "pattern": "📺 \\[8K(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/8k.png"
+    },
+    {
+      "id": "4k",
+      "groupId": "resolution",
+      "name": "4K UHD",
+      "pattern": "📺 \\[4K(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/4k.png"
+    },
+    {
+      "id": "1440p",
+      "groupId": "resolution",
+      "name": "1440p",
+      "pattern": "📺 \\[1440p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/1440p.png"
+    },
+    {
+      "id": "1080p",
+      "groupId": "resolution",
+      "name": "1080p",
+      "pattern": "📺 \\[1080p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/1080p.png"
+    },
+    {
+      "id": "720p",
+      "groupId": "resolution",
+      "name": "720p",
+      "pattern": "📺 \\[720p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/720p.png"
+    },
+    {
+      "id": "576p",
+      "groupId": "resolution",
+      "name": "576p",
+      "pattern": "📺 \\[576p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/576p.png"
+    },
+    {
+      "id": "540p",
+      "groupId": "resolution",
+      "name": "540p",
+      "pattern": "📺 \\[540p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/540p.png"
+    },
+    {
+      "id": "480p",
+      "groupId": "resolution",
+      "name": "480p",
+      "pattern": "📺 \\[480p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/480p.png"
+    },
+    {
+      "id": "360p",
+      "groupId": "resolution",
+      "name": "360p",
+      "pattern": "📺 \\[360p(?: · (?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR))?(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/360p.png"
+    },
+    {
+      "id": "dolby-vision",
+      "groupId": "hdr",
+      "name": "Dolby Vision",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?Dolby Vision(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/dolby-vision.png"
+    },
+    {
+      "id": "hdr10-plus",
+      "groupId": "hdr",
+      "name": "HDR10+",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?HDR10\\+(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/hdr10-plus.png"
+    },
+    {
+      "id": "hdr10",
+      "groupId": "hdr",
+      "name": "HDR10",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?HDR10(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/hdr10.png"
+    },
+    {
+      "id": "hdr",
+      "groupId": "hdr",
+      "name": "HDR",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?HDR(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/hdr.png"
+    },
+    {
+      "id": "hlg",
+      "groupId": "hdr",
+      "name": "HLG",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?HLG(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/hlg.png"
+    },
+    {
+      "id": "sdr",
+      "groupId": "hdr",
+      "name": "SDR",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?SDR(?: · (?:HEVC|H\\.264|AV1|VP9|MPEG-4|MPEG-2))?\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/sdr.png"
+    },
+    {
+      "id": "hevc",
+      "groupId": "video-codec",
+      "name": "HEVC",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?(?:(?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR) · )?HEVC\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/hevc.png"
+    },
+    {
+      "id": "h-264",
+      "groupId": "video-codec",
+      "name": "H.264",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?(?:(?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR) · )?H\\.264\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/h-264.png"
+    },
+    {
+      "id": "av1",
+      "groupId": "video-codec",
+      "name": "AV1",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?(?:(?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR) · )?AV1\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/av1.png"
+    },
+    {
+      "id": "vp9",
+      "groupId": "video-codec",
+      "name": "VP9",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?(?:(?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR) · )?VP9\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/vp9.png"
+    },
+    {
+      "id": "mpeg-4",
+      "groupId": "video-codec",
+      "name": "MPEG-4",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?(?:(?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR) · )?MPEG-4\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/mpeg-4.png"
+    },
+    {
+      "id": "mpeg-2",
+      "groupId": "video-codec",
+      "name": "MPEG-2",
+      "pattern": "📺 \\[(?:(?:8K|4K|\\d{3,4}p) · )?(?:(?:Dolby Vision|HDR10\\+|HDR10|HDR|HLG|SDR) · )?MPEG-2\\]",
+      "imageURL": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/mpeg-2.png"
+    }
+  ]
+}

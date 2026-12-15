@@ -5,7 +5,7 @@ public class WebTest {
  public static void main(String[] args) throws Exception {
    if(args.length>0){
      String sample=new String(Files.readAllBytes(Paths.get(args[0])),"UTF-8");
-     String response=Search.render(sample,true,new java.util.HashMap<>());
+     String response=Search.render(sample,new java.util.HashMap<>());
      System.out.println(response.substring(0, Math.min(215,response.length())));
      if(response.contains("download_url") || !response.contains("Legenda o Mulan") || !response.contains("112"))throw new AssertionError();
    }

@@ -49,12 +49,12 @@ final class MatchingChecks {
         JSONObject second=file(13,"Seriál A S01E02 SK.mkv",55);
         JSONObject wrong=file(14,"Series A S02E02 SK.mkv",55);
         String first=response(en,wrong),alt=response(local,second,en);
-        List<Cards.Pick> picks=Cards.select(ep,Arrays.asList(first,alt,"broken"),true);
+        List<Cards.Pick> picks=Cards.select(ep,Arrays.asList(first,alt,"broken"));
         check(picks.size()==2&&picks.get(0).video.title.contains("SK"));
         MediaInfo stereo=new MediaInfo(),surround=new MediaInfo();
         for(MediaInfo m:Arrays.asList(stereo,surround)){m.audio.add("SK");m.sound="AC-3";}
         stereo.layout="2.0";surround.layout="5.1";
-        picks.get(0).describe(stereo,null,true,true);picks.get(1).describe(surround,null,true,true);
+        picks.get(0).describe(stereo,null,true,true,true);picks.get(1).describe(surround,null,true,true,true);
         check(Cards.ORDER.compare(picks.get(0),picks.get(1))>0);
         AtomicInteger queries=new AtomicInteger(),loads=new AtomicInteger();
         Lookup lookup=new Lookup(new Lookup.Source(){
@@ -71,9 +71,9 @@ final class MatchingChecks {
         });
         try{
             lookup.warm(123,true);
-            for(int i=0;i<2;i++)check(lookup.find(new Cards.Target(data),true).size()==2);
+            for(int i=0;i<2;i++)check(lookup.find(new Cards.Target(data)).size()==2);
             check(queries.get()==2&&loads.get()==3);
-            lookup.clear();check(lookup.find(new Cards.Target(data),true).size()==2);
+            lookup.clear();check(lookup.find(new Cards.Target(data)).size()==2);
             check(queries.get()==4&&loads.get()==6);
         }finally{lookup.clear();lookup.fs.shutdownNow();lookup.meta.shutdownNow();}
         // A slow translation must not hold up the initial list, and its
@@ -95,11 +95,11 @@ final class MatchingChecks {
         });
         try{
             AtomicInteger early=new AtomicInteger();
-            check(slow.find(new Cards.Target(data),true,list->early.addAndGet(list.size())).size()==1);
+            check(slow.find(new Cards.Target(data),list->early.addAndGet(list.size())).size()==1);
             check(early.get()==1);
             release.countDown();
             check(fetched.await(2,TimeUnit.SECONDS));
-            check(slow.find(new Cards.Target(data),true).size()==2&&hits.get()==2);
+            check(slow.find(new Cards.Target(data)).size()==2&&hits.get()==2);
         }finally{
             release.countDown();slow.clear();slow.fs.shutdownNow();slow.meta.shutdownNow();
         }

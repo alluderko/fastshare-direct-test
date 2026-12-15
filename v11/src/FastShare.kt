@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V12.1"
+    override fun getName() = "FastShare Direct V12.2"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?, id: Int): Any? {
@@ -75,10 +75,10 @@ class Probe(private val context: Context) : TmdbProvider() {
             val access = prefs.access(vault)
             val filter = prefs.filter()
             val batch = Details.Batch(access)
-            var picks = Lookup.live.find(t, filter) { early -> batch.startPages(early) }
+            var picks = Lookup.live.find(t) { early -> batch.startPages(early) }
             searchMs = (System.nanoTime() - start) / 1000000L
             if (picks.isNotEmpty() && prefs.cards()) {
-                picks = batch.finish(picks, filter, prefs.density())
+                picks = batch.finish(picks, filter, prefs.audioCodecs(), prefs.filename())
             }
             if (picks.isEmpty()) prefs.report("C5 · bez zhody na FastShare")
             if (picks.isEmpty() || !prefs.cards() || !vault.saved()) return false

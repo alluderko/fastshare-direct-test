@@ -123,7 +123,7 @@ final class Details {
             long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(9);
             for(Cards.Pick p:picks)page(p,until,true);
         }
-        List<Cards.Pick> finish(List<Cards.Pick> picks,boolean filter,int density){
+        List<Cards.Pick> finish(List<Cards.Pick> picks,boolean filter,boolean codecs,boolean original){
             int mode=access.mode();
             long start=System.nanoTime(),until=start+TimeUnit.SECONDS.toNanos(9);
             if(mode>0){
@@ -140,8 +140,7 @@ final class Details {
             }
             List<Cards.Pick> out=new ArrayList<>();
             for(Cards.Pick p:picks){
-                p.dense=density==0;
-                p.describe(mode>0?known(p,false):null,mode==2?known(p,true):null,filter,density==2);
+                p.describe(mode>0?known(p,false):null,mode==2?known(p,true):null,filter,codecs,original);
                 if(!p.hidden)out.add(p);
             }
             out.sort(Cards.ORDER);
