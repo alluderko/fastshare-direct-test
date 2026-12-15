@@ -65,8 +65,7 @@ final class CardText {
         if(guess)subs=p.hint.subs;
         String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?" (názov)":""):
             file==null&&web.hasSubs?"Titulky áno":"";
-        String extra=row(titles,p.rating);
-        if(!extra.isEmpty())lines.add(extra);
+        if(!titles.isEmpty())lines.add(titles);
         p.label=String.join("\n",lines);
     }
 }

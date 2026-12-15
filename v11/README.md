@@ -1,14 +1,14 @@
-# FastShare Direct V11.6 pre Nuvio TV 1.1.1
+# FastShare Direct V11.7 pre Nuvio TV 1.1.1
 
 Experimentálny doplnok CS3 pre Android TV. Cez Testovať nastavíš účet a môžeš vyskúšať samostatný prehrávač. Voliteľne sprístupníš zdroje aj na kartách filmov a seriálov. V diagnostike tlačidla Testovať sa môže zobraziť nula streamov, keďže otvára nastavenia.
 
 ## Aktualizácia zo série V11
 
-V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct V11. Skontroluj názov V11.6 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
+V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct V11. Skontroluj názov V11.7 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
 
 ## Zdroje na kartách Nuvia
 
-1. Otvor **FastShare Direct V11.6 → Testovať**. Pri hlásení „Relácia uložená“ už prihlasovanie vynechaj.
+1. Otvor **FastShare Direct V11.7 → Testovať**. Pri hlásení „Relácia uložená“ už prihlasovanie vynechaj.
 2. Vyber **Zapnúť zdroje v Nuviu → Zapnúť**. Funkcia je predvolene vypnutá. Rovnakým tlačidlom ju môžeš vypnúť.
 3. Zavri okno. Otvor v Nuviu film alebo konkrétnu epizódu seriálu a medzi zdrojmi vyhľadaj FastShare. Prehrávanie aj prednačítanie môže čerpať kredit FastShare. Používaj iba obsah, ku ktorému máš oprávnenie.
 4. Ak sa zdroje nezobrazia, vráť sa do Testovať a pozri si kód poslednej fázy. C0 znamená, že doplnok čaká na požiadavku. C1 až C3 označujú načítanie údajov z TMDB, C4 vyhľadávanie na FastShare, C5 žiadnu zhodu, C6 prípravu odkazov a C7 počet zdrojov odovzdaných Nuviu.
@@ -33,7 +33,7 @@ Kontrola hlavičky prečíta najviac päť blokov po 32 KiB na súbor, iba ak se
 - **≈5.1** a **≈7.1** sú odhady zo šiestich a ôsmich kanálov. Spoločný kodek sa uvádza raz. Pri rôznych kodekoch je dostupný údaj priradený ku konkrétnej stope.
 - **SK / CZ (názov)** je iba odhad z názvu súboru. Jazyk bez značky pochádza z verejného detailu. Otáznik znamená nerozpoznaný jazyk. Technické parametre zvuku z webu nemusia platiť pre každú stopu.
 - Dátový tok je priemer z veľkosti súboru a jeho dĺžky. Keď dĺžka chýba, môže sa zobraziť dátový tok videa z verejného detailu. Chýbajúci údaj o titulkoch neznamená, že titulky neexistujú.
-- Hviezdička označuje hodnotenie filmu alebo celého seriálu z TMDB, ak ho Nuvio poskytne. Doplnok pre hodnotenia nekontaktuje ďalšie služby.
+- Na kartách sa nezobrazuje hodnotenie filmu ani seriálu. Údaje z TMDB sa naďalej používajú pri výbere správneho titulu.
 - Filter skryje súbory označené výlučne RU a/alebo UA. Ďalší alebo neznámy jazyk zvuku súbor ponechá. Titulky sa pri hodnotení jazyka zvuku nepočítajú. Bez metadát sa pre filtrovanie používa iba výslovná značka výlučného zvuku v názve. Na kartách prepínaš zvuk v Nuviu.
 
 ## Prehrávanie na boxe
@@ -43,7 +43,7 @@ Prehrávač Nuvia dostane dočasnú adresu pre konkrétny súbor cez 127.0.0.1 n
 ## Samostatné prehrávanie cez Testovať
 
 1. V Nastaveniach otvor Pluginy a pridaj repozitár `https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/repo.json`. V10 môže zostať vypnutá.
-2. Vyber FastShare Direct V11.6 → Testovať → Skúsiť ukážku bez účtu. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
+2. Vyber FastShare Direct V11.7 → Testovať → Skúsiť ukážku bez účtu. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
 3. Ak už vidíš „Relácia uložená“, pokračuj výberom videa. Prihlasovacie údaje zadávaj iba v dialógu na TV. Na stránke otvorenej z QR kódu sa nikdy neprihlasuj.
 4. Mobilom na rovnakej dôveryhodnej Wi-Fi naskenuj aktuálny QR kód. Vyhľadaj vlastné video, na začiatok ideálne MP4 s H.264 a AAC. Pri výsledku stlač Vybrať na TV.
 5. Na TV skontroluj názov, zvoľ Prehrať výber z mobilu a potom ExoPlayer. Tlačidlom Android môžeš samostatne spustiť systémový prehrávač. FastShare môže čerpať kredit. OK pozastaví prehrávanie, vľavo a vpravo posúvajú po 10 sekundách, hore mení zvukovú stopu, Späť ukončí video. Podporované formáty závisia od TV boxu.
@@ -65,7 +65,7 @@ ExoPlayer má nastavený cieľ 4,5 s na štarte a 8,5 s po prerušení, načíta
 - Po potvrdení na TV doplnok načíta https://fastshare.cloud/login. Na odoslanie formulára použije dočasné cookies z tejto stránky. Meno alebo e-mail a heslo odošle priamo na https://fastshare.cloud/sql.php v tele jednej požiadavky HTTPS POST. Heslo nevkladá do adresy URL.
 - Ak odpoveď 302 alebo 303 neobsahuje reláciu na prehrávanie, doplnok môže nasledovať najviac tri presmerovania cez GET na vybrané stránky na https://fastshare.cloud. Vynechá parametre adresy aj fragment. Pri zmene domény alebo neznámej ceste sa zastaví. Po skončení pokusu vymaže dočasné cookies zo svojho zásobníka.
 - Na prehrávanie sa vyžaduje relácia FASTSHARE platná pre dátové servery na fastshare.cloud. Pri aktualizácii ostáva rovnaké úložisko relácie a nastavení.
-- V11.6 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
+- V11.7 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
 - QR kód otvorí dočasnú lokálnu stránku HTTP na štyri minúty. Stránka môže vyhľadávať, meniť filter a navrhnúť video. Prehratie vyžaduje potvrdenie na TV. Kód nesprístupňuje prihlasovací formulár, cookie ani adresy súborov cez lokálne rozhranie. Identifikátor testu a filter sa zdieľajú s V10.
 - V režime Testovať je automatické skrytie ešte pred prehrávaním možné iba pri výslovnom označení v názve. Pred spustením zvuku sa používa aj zoznam stôp, ktorý poskytol prehrávač. S aktívnym filtrom sa video iba s RU a/alebo UA zvukom zastaví. Ďalší alebo neznámy jazyk video ponechá. Na načítanie stôp sa už môžu preniesť dáta.
 - Prihlásenie, Android Keystore, obraz, zvuk a posun treba potvrdiť na skutočnom zariadení. Hlásenie „Relácia uložená“ potvrdzuje lokálny záznam, nie jeho platnosť na serveri.

@@ -17,15 +17,15 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V11.6"
+    override fun getName() = "FastShare Direct V11.7"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?): Any? {
         when (value) {
-            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration, value.score?.toDouble(10) ?: 0.0)
+            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration)
             is TvSeriesLoadResponse -> for (ep in value.episodes) {
                 ep.data = if (ep.season != null && ep.episode != null)
-                    Cards.encode(value.name, value.year, ep.season, ep.episode, null, value.score?.toDouble(10) ?: 0.0) else "FSD14:"
+                    Cards.encode(value.name, value.year, ep.season, ep.episode, null) else "FSD14:"
             }
             else -> { Panel.Pref(context).report("C2 · chýbajú údaje o titule");return null }
         }

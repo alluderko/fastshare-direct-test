@@ -1,9 +1,9 @@
 [
   {
-    "name": "FastShare Direct V11.6",
+    "name": "FastShare Direct V11.7",
     "internalName": "FastShareDirectV11",
-    "version": 116,
-    "description": "V11.6 · Zvuk po stopách, pôvodné názvy a presnejší výber filmov a epizód.",
+    "version": 117,
+    "description": "V11.7 · Karty zdrojov bez hodnotenia filmu či seriálu.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.6.cs3",
-    "fileSize": 71456
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v11.7.cs3",
+    "fileSize": 71163
   }
 ]

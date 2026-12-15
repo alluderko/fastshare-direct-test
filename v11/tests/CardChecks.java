@@ -53,16 +53,22 @@ final class CardChecks {
         JSONArray shows=new JSONArray();
         for(int i=0;i<cases.length;i++)shows.put(file(i+100,cases[i]+".mkv",50));
         String series=new JSONObject().put("search",new JSONObject().put("file",shows)).toString();
-        Cards.Target dexter=new Cards.Target(Cards.encode("Dexter",2006,1,2,null,8.16));
+        Cards.Target dexter=new Cards.Target(Cards.encode("Dexter",2006,1,2));
         List<Cards.Pick> matches=Cards.select(dexter,series,true);
         Set<String> expected=new HashSet<>();
         for(int i:new int[]{0,8,9,13,16})expected.add(cases[i]+".mkv");
         for(Cards.Pick p:matches){
             check(expected.remove(p.video.title));
             p.describe(null,null,true,true);
-            check(p.name.startsWith("S01E02")&&p.label.contains("TMDB 8,2/10"));
+            check(p.name.startsWith("S01E02")&&!p.label.contains("TMDB")&&!p.label.contains("⭐")&&!p.label.endsWith("\n"));
         }
         check(expected.isEmpty());
+        // A cached V11.6 request may still include the old rating field.
+        Cards.Target old=new Cards.Target("FSD14:[\"Test\",2020,-1,-1,90,82]");
+        for(Cards.Pick p:Cards.select(old,raw,true)){
+            p.describe(null,null,true,true);
+            check(!p.label.contains("TMDB")&&!p.label.contains("⭐")&&!p.label.endsWith("\n"));
+        }
         String[] bad={"Test 2020 2019","Test 2020 CAMRip","Test S01E02 2020","Test 2020 teaser",
             "Test III 2020","Another Test","Test Other","Test 2019","Test (2020) trailer"};
         for(String name:bad){

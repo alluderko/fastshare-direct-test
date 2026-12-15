@@ -16,23 +16,18 @@ final class Cards {
         return encode(name,year,season,episode,null);
     }
     static String encode(String name,Integer year,Integer season,Integer episode,Integer minutes){
-        return encode(name,year,season,episode,minutes,0);
-    }
-    static String encode(String name,Integer year,Integer season,Integer episode,Integer minutes,double tmdb){
         if(name==null||name.trim().isEmpty()||name.length()>140)return "FSD14:";
         if((season==null)!=(episode==null))return "FSD14:";
         return "FSD14:"+new JSONArray().put(name).put(year==null?0:year.intValue())
-            .put(season==null?-1:season.intValue()).put(episode==null?-1:episode.intValue()).put(minutes==null?0:minutes.intValue()).put(tmdb>0&&tmdb<=10?(int)Math.round(tmdb*10):0);
+            .put(season==null?-1:season.intValue()).put(episode==null?-1:episode.intValue()).put(minutes==null?0:minutes.intValue());
     }
     static final class Target {
-        final String title,key,rating;
+        final String title,key;
         final int year,season,episode,minutes;
         Target(String data)throws Exception{
             if(!data.startsWith("FSD14:")||data.length()>1024)throw new IllegalArgumentException();
             JSONArray a=new JSONArray(data.substring(6));
             title=a.getString(0).trim();key=norm(title);year=a.getInt(1);minutes=a.optInt(4,0);
-            int points=a.optInt(5,0);
-            rating=points>0&&points<=100?"⭐ TMDB "+(points/10)+","+(points%10)+"/10":"";
             season=a.getInt(2);episode=a.getInt(3);
             if(key.isEmpty()||title.length()>140||season< -1||episode< -1||(season<0)!=(episode<0))
                 throw new IllegalArgumentException();
@@ -46,7 +41,7 @@ final class Cards {
         final int quality,base;
         final String page,ext;
         final MediaInfo hint;
-        String name,label,episode="",rating="";
+        String name,label,episode="";
         int score;
         boolean hidden;
         Pick(Fast.Video v,int height,int points,String slug,String rest){
@@ -178,7 +173,6 @@ final class Cards {
             if(name.toLowerCase(Locale.ROOT).endsWith(".avi"))score-=8;
             Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds),height,score,f.optString("url",""),rest);
             if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
-            pick.rating=target.rating;
             if(filter&&Language.exclusiveLabel(name))continue;
             if(seen.add(url))result.add(pick);
         }

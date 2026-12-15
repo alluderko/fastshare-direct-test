@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V11.6",
-  "description": "V11.6 · Zvuk po stopách, pôvodné názvy a presnejší výber filmov a epizód.",
+  "name": "FastShare Direct V11.7",
+  "description": "V11.7 · Karty zdrojov bez hodnotenia filmu či seriálu.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"
