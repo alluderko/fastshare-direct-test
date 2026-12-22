@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V12.3",
-  "description": "V12.3 · Rýchlejšie zobrazenie zdrojov pri pomalých detailoch a meranie času načítania.",
+  "name": "FastShare Direct V12.4",
+  "description": "V12.4 · Nastavenia pre TV so živým náhľadom, označenie zdroja a zlučovanie kópií.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

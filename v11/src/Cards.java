@@ -73,11 +73,13 @@ final class Cards {
         final int quality,base;
         final String page,ext;
         final MediaInfo hint;
+        final Set<String> providers=new LinkedHashSet<>();
         String name,label,episode="";
         int languageRank,soundRank,sourceRank;
         boolean hidden,last;
         Pick(Fast.Video v,int height,int points,String slug,String rest){
             video=v;quality=height;base=points;
+            providers.add(v.provider);
             ext=v.title.substring(v.title.lastIndexOf('.')+1).toUpperCase(Locale.ROOT);
             hint=MediaInfo.hints(rest);
             if(hint.hdr.equals("HDR10")&&MediaInfo.dynamicRange(v.title.toLowerCase(Locale.ROOT)).equals("HDR10+"))
@@ -163,12 +165,30 @@ final class Cards {
         }
         if(target.episode>=0)episodeLengths(result);
         result.sort(ORDER);
+        return unique(result);
+    }
+
+    // Input is ranked, so playback always uses the first (including last-played) copy.
+    static List<Pick> unique(List<Pick> ranked){
         List<Pick> selected=new ArrayList<>();
-        Set<String> copies=new HashSet<>();
+        Map<String,Pick> copies=new HashMap<>();
         Pick uhd=null;
-        for(Pick p:result){
-            String key=p.video.bytes+"/"+p.video.seconds+"/"+p.quality+"/"+p.ext+"/"+norm(p.video.title);
-            if(!copies.add(key))continue;
+        for(Pick p:ranked){
+            Fast.Video v=p.video;
+            String key=null;
+            if(!v.sha256.isEmpty()){
+                key="sha256/"+v.bytes+"/"+v.sha256;
+            }else if(v.seconds>0&&p.quality>0){
+                // Metadata is only a same-provider heuristic. Keep language and edition tags.
+                key="local/"+v.provider+"/"+v.bytes+"/"+v.seconds+"/"+p.quality+"/"+p.ext+"/"+norm(v.title.replace("+"," plus "));
+            }
+            if(key!=null){
+                Pick first=copies.putIfAbsent(key,p);
+                if(first!=null){
+                    first.providers.addAll(p.providers);
+                    continue;
+                }
+            }
             if(p.quality>=2160&&uhd==null)uhd=p;
             if(selected.size()<12)selected.add(p);
         }
@@ -199,7 +219,7 @@ final class Cards {
                 else if(width>=1880&&height>=750&&height<=1080)height=1080;
                 else if(width>=1260&&height>=500&&height<=720)height=720;
             }
-            Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds),height,match.points,f.optString("url",""),match.rest);
+            Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds,"FastShare",f.optString("sha256","")),height,match.points,f.optString("url",""),match.rest);
             if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
             pick.last=!target.recent.isEmpty()&&target.recent.equals(Recent.file(pick.video));
             seen.add(id);result.add(pick);

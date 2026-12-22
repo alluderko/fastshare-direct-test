@@ -72,10 +72,17 @@ final class Fast {
         }catch(Exception e){return false;}
     }
     static final class Video {
-        final String title,url; final long bytes,seconds;
+        final String title,url,provider,sha256;
+        final long bytes,seconds;
         Video(String title,String url,long bytes){this(title,url,bytes,0);}
         Video(String title,String url,long bytes,long seconds){
+            this(title,url,bytes,seconds,"FastShare","");
+        }
+        Video(String title,String url,long bytes,long seconds,String provider,String sha256){
             this.title=title;this.url=url;this.bytes=bytes;this.seconds=seconds;
+            this.provider=provider;
+            this.sha256=sha256!=null&&sha256.length()==64&&sha256.matches("[0-9a-fA-F]{64}")&&
+                !sha256.matches("0+")?sha256.toLowerCase(Locale.ROOT):"";
         }
         String bitrate(){
             if(bytes<=0||seconds<=0)return "";

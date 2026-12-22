@@ -93,7 +93,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.3").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.4").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -112,7 +112,7 @@ final class Panel {
         TextView info=new TextView(a);
         info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · webové prihlásenie 12.1").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · prihlásenie").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -167,117 +167,13 @@ final class Panel {
         if(!active(a))throw new IllegalStateException("FSD11: Chýba aktívne okno TV.");
         final Pref prefs=new Pref(a.getApplicationContext());
         final Vault vault=new Vault(a);
-        Local attempt=null;Bitmap bitmap=null;
-        try{attempt=new Local(lan(),prefs);bitmap=bitmap(attempt.link());attempt.start();}
-        catch(Exception e){if(attempt!=null)attempt.close();attempt=null;}
-        final Local web=attempt; final Bitmap image=bitmap;
         ui.post(()->{
-            if(!active(a)){if(web!=null)web.close();return;}
+            if(!active(a))return;
             try{
                 if(shown!=null)shown.dismiss();
-                final Dialog d=new Dialog(a,android.R.style.Theme_Holo_NoActionBar_Fullscreen);
-                shown=d;
-                LinearLayout root=new LinearLayout(a);
-                root.setBackgroundColor(0xff0b111c);root.setGravity(Gravity.CENTER);
-                int h=a.getResources().getDisplayMetrics().heightPixels;
-                if(image!=null){ImageView iv=new ImageView(a);iv.setImageBitmap(image);
-                    root.addView(iv,h*53/100,h*53/100);}
-                LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
-                right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12.3");
-                title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
-                TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
-                right.addView(status,-1,(int)(h*.22));
-                TextView file=new TextView(a);file.setTextSize(0,h*.029f);file.setMaxLines(2);file.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                file.setTextColor(0xff89dfc9);right.addView(file,-1,(int)(h*.085));
-                Button options=new Button(a),cards=new Button(a),account=new Button(a),play=new Button(a),demo=new Button(a),close=new Button(a);
-                for(Button b:new Button[]{account,cards,options,play,demo,close}){
-                    b.setTextSize(0,h*.026f);b.setAllCaps(false);b.setPadding(8,0,8,0);
-                    right.addView(b,-1,(int)(h*.081));
-                }
-                play.setText("Prehrať výber z mobilu");demo.setText("Skúsiť ukážku bez účtu");close.setText("Zavrieť");
-                close.setOnClickListener(v->d.dismiss());
-                final Dialog[] child={null};
-                options.setOnClickListener(v->{
-                    final String[] items={"Rýchlo · iba názvy súborov","Detail · verejné údaje FastShare",
-                        "Overiť stopy zo súborov · môže čerpať kredit",
-                        "Zvukové kodeky a názov súboru",
-                        (prefs.filter()?"Vypnúť":"Zapnúť")+" filter výlučne RU/UA zvuku",
-                        "Vymazať posledné prehrávané zdroje"};
-                    items[prefs.metadata()]="✓  "+items[prefs.metadata()];
-                    child[0]=new AlertDialog.Builder(a).setTitle("Stopy a zobrazenie")
-                        .setItems(items,(x,choice)->{
-                            if(choice==3){
-                                boolean[] display={prefs.audioCodecs(),prefs.filename()};
-                                child[0]=new AlertDialog.Builder(a).setTitle("Zobrazenie výsledkov")
-                                    .setMultiChoiceItems(new String[]{"Zvukové kodeky","Pôvodný názov súboru"},display,
-                                        (dialog,index,checked)->display[index]=checked)
-                                    .setPositiveButton("Uložiť",(dialog,index)->prefs.cardDisplay(display[0],display[1]))
-                                    .setNegativeButton("Späť",null).show();
-                                return;
-                            }
-                            if(choice==5){
-                                child[0]=new AlertDialog.Builder(a).setTitle("Vymazať históriu FastShare na tomto zariadení?")
-                                    .setPositiveButton("Vymazať",(dialog,index)->prefs.clearRecent()).setNegativeButton("Späť",null).show();
-                                return;
-                            }
-                            if(choice==4){prefs.save(!prefs.filter());return;}
-                            if(choice!=2){prefs.metadata(choice);return;}
-                            if(!vault.saved()){error(a,"Najprv sa prihlás do FastShare.");return;}
-                            child[0]=new AlertDialog.Builder(a).setTitle("Čítať hlavičky videí?")
-                                .setMessage("Pri každom novom hľadaní zdrojov môže TV načítať časti až štyroch súborov pred prehrávaním. FastShare môže účtovať kredit aj za tieto požiadavky. Chýbajúci jazyk sa doplní pri jednoznačnej zhode s detailom FastShare.")
-                                .setNegativeButton("Späť",null)
-                                .setPositiveButton("Zapnúť",(y,z)->prefs.metadata(2)).show();
-                        }).setNegativeButton("Zavrieť",null).show();
-                });
-                cards.setOnClickListener(v->{
-                    if(prefs.cards()){prefs.cards(false);return;}
-                    if(!vault.saved()){child[0]=login(a,vault,d);return;}
-                    child[0]=new AlertDialog.Builder(a).setTitle("Zapnúť zdroje v Nuviu?")
-                        .setMessage("TV si načíta preklady z TMDB a vyhľadá dostupné názvy na FastShare. Prehrávanie aj prednačítanie môžu čerpať kredit. Pôvod označenia jazyka závisí od režimu v ponuke Stopy a zobrazenie. Zvuk si vyberieš v Nuviu.")
-                        .setNegativeButton("Späť",null).setPositiveButton("Zapnúť",(x,y)->prefs.cards(true)).show();
-                });
-                account.setOnClickListener(v->{
-                    if(!vault.saved()){child[0]=login(a,vault,d);return;}
-                    child[0]=new AlertDialog.Builder(a).setTitle("Odstrániť reláciu z boxu?")
-                        .setMessage("Pri ďalšom prehrávaní z FastShare sa bude treba prihlásiť znova.")
-                        .setNegativeButton("Späť",null).setPositiveButton("Odstrániť",(x,y)->new Thread(()->{
-                            try{prefs.cards(false);vault.forget();}catch(Exception e){ui.post(()->error(a,"Odstránenie sa nepodarilo."));}
-                        }).start()).show();
-                });
-                demo.setOnClickListener(v->launch(a,vault,d,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
-                play.setOnClickListener(v->{
-                    Fast.Video selected=prefs.pending;
-                    if(selected==null){error(a,"Naskenuj QR kód a vyber súbor.");return;}
-                    if(!vault.saved()){child[0]=login(a,vault,d);return;}
-                    child[0]=new AlertDialog.Builder(a).setTitle("Prehrať na TV?").setMessage(selected.title+
-                        "\n\nPrehrávanie môže čerpať kredit FastShare.").setNegativeButton("Zrušiť",null)
-                        .setNeutralButton("Android",(x,y)->launch(a,vault,d,selected,prefs.filter(),false))
-                        .setPositiveButton("ExoPlayer",(x,y)->launch(a,vault,d,selected,prefs.filter(),true)).show();
-                });
-                d.setContentView(root);
-                final long until=SystemClock.elapsedRealtime()+240000;
-                Runnable tick=new Runnable(){public void run(){
-                    long left=(until-SystemClock.elapsedRealtime()+999)/1000;
-                    if(!d.isShowing())return;
-                    if(!active(a)){d.dismiss();return;}
-                    boolean session=vault.saved();
-                    String msg=web==null?"Bez lokálnej adresy. Skontroluj Wi-Fi.":left<=0?"QR kód vypršal. Pre nový spusti test znova.":
-                        "Naskenuj QR na domácej Wi-Fi a vyber video.\nQR platí ešte "+(left/60)+":"+String.format(Locale.ROOT,"%02d",left%60);
-                    status.setText("\n"+msg+"\nBox "+prefs.marker()+"   ·   Filter "+(prefs.filter()?"zapnutý":"vypnutý")+
-                        "\n"+(session?"Relácia uložená":"Prihlásenie iba na TV"));
-                    options.setText("Stopy a zobrazenie · "+(prefs.metadata()==2?"overenie":prefs.metadata()==1?"detail":"rýchlo"));
-                    cards.setText(prefs.cards()?"Zdroje v Nuviu · zapnuté":"Zapnúť zdroje v Nuviu");
-                    account.setText(session?"Odstrániť reláciu":"Prihlásiť do FastShare");
-                    Fast.Video video=prefs.pending;
-                    file.setText(video!=null?video.title:prefs.cards()?prefs.report():"Zatiaľ nie je vybrané video.");
-                    if(left<=0&&web!=null&&root.getChildAt(0) instanceof ImageView)root.getChildAt(0).setVisibility(View.INVISIBLE);
-                    ui.postDelayed(this,800);
-                }};
-                d.setOnDismissListener(x->{if(child[0]!=null)child[0].dismiss();ui.removeCallbacks(tick);if(web!=null)web.close();if(shown==d)shown=null;});
-                d.show();account.requestFocus();tick.run();
+                shown=new SettingsView(a,prefs,vault).show();
             }catch(RuntimeException e){
-                if(web!=null)web.close();error(a,"Okno QR sa nepodarilo otvoriť.");
+                error(a,"Nastavenia sa nepodarilo otvoriť.");
             }
         });
     }

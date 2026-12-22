@@ -1,19 +1,19 @@
-# FastShare Direct V12.3 pre Nuvio TV 1.1.1
+# FastShare Direct V12.4 pre Nuvio TV 1.1.1
 
 Experimentálny doplnok CS3 pre Android TV. Cez Testovať nastavíš účet a môžeš vyskúšať samostatný prehrávač. Voliteľne sprístupníš zdroje aj na kartách filmov a seriálov. V diagnostike tlačidla Testovať sa môže zobraziť nula streamov, keďže otvára nastavenia.
 
 ## Aktualizácia z V11 alebo V12
 
-V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct. Skontroluj názov V12.3 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
+V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct. Skontroluj názov V12.4 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
 
 ## Zdroje na kartách Nuvia
 
-1. Otvor **FastShare Direct V12.3 → Testovať**. Pri hlásení „Relácia uložená“ už prihlasovanie vynechaj.
-2. Vyber **Zapnúť zdroje v Nuviu → Zapnúť**. Funkcia je predvolene vypnutá. Rovnakým tlačidlom ju môžeš vypnúť.
+1. Otvor **FastShare Direct V12.4 → Testovať**. V položke **Účet FastShare** skontroluj, či je relácia uložená. Ak chýba, prihlás sa na TV.
+2. Vyber **Zdroje v Nuviu → Zapnúť**. Funkcia je predvolene vypnutá. Rovnakým tlačidlom ju môžeš vypnúť.
 3. Zavri okno. Otvor v Nuviu film alebo konkrétnu epizódu seriálu a medzi zdrojmi vyhľadaj FastShare. Prehrávanie aj prednačítanie môže čerpať kredit FastShare. Používaj iba obsah, ku ktorému máš oprávnenie.
-4. Ak sa zdroje nezobrazia, vráť sa do Testovať a pozri si kód poslednej fázy. C0 znamená, že doplnok čaká na požiadavku. C1 až C3 označujú načítanie údajov z TMDB, C4 vyhľadávanie na FastShare, C5 prázdny zoznam a C6 prípravu zdrojov. C7 ukazuje počet odovzdaných zdrojov a časy v milisekundách. „Titul“ meria načítanie údajov o filme alebo seriáli, „hľadanie“ zahŕňa výber zhôd a „príprava“ zahŕňa zvyšné čakanie na stopy a odovzdanie odkazov. Pri staršom uloženom titule môže prvý čas chýbať. Vykreslenie zoznamu a čakanie na ostatné doplnky sú mimo tohto merania.
+4. Ak sa zdroje nezobrazia, otvor **Testovať → Diagnostika** a pozri si kód poslednej fázy. C0 znamená, že doplnok čaká na požiadavku. C1 až C3 označujú načítanie údajov z TMDB, C4 vyhľadávanie na FastShare, C5 prázdny zoznam a C6 prípravu zdrojov. C7 ukazuje počet odovzdaných zdrojov a časy v milisekundách. „Titul“ meria načítanie údajov o filme alebo seriáli, „hľadanie“ zahŕňa výber zhôd a „príprava“ zahŕňa zvyšné čakanie na stopy a odovzdanie odkazov. Pri staršom uloženom titule môže prvý čas chýbať. Vykreslenie zoznamu a čakanie na ostatné doplnky sú mimo tohto merania.
 
-## Ako V12.3 vyberá zdroje
+## Ako V12.4 vyberá zdroje
 
 Doplnok používa údaje o titule z Nuvia. Podľa identifikátora načíta verejné slovenské a české stránky titulu na www.themoviedb.org a pri seriáli aj preklady vybranej epizódy. FastShare dostane najviac štyri rozličné dopyty podľa dostupného hlavného, slovenského, českého a pôvodného názvu. Pri seriáli doplní číslo série a epizódy. Pre vyhľadávanie odstráni diakritiku, v podrobnom zobrazení zachová názov súboru. Vyhľadávanie cez mobilnú stránku v režime Testovať je naďalej manuálne.
 
@@ -28,17 +28,19 @@ Doplnok vyraďuje konfliktné roky, iné série, epizódy, rozpoznané pokračov
 
 Pri seriáloch sa vyžaduje zhodný údaj napríklad S01E02 alebo 1x02. Názov epizódy, ktorý jednoznačne patrí inému dielu v zozname Nuvia, môže súbor vyradiť. Neznámy preklad sám osebe neprekáža. Ak sa aspoň 80 % z minimálne piatich rôznych veľkostí súborov zhodne na dĺžke v rozmedzí 6 % od mediánu, doplnok vyradí dĺžky odlišné o viac ako 9 % a zároveň viac ako 100 sekúnd.
 
-Po kontrole zhody doplnok uprednostní SK, potom CZ a EN, vyššie rozlíšenie, parametre zvuku preferovanej stopy, body za zhodu, pôvod informácie o jazyku a priemerný dátový tok. Odstráni rovnaké ID a kópie s rovnakým normalizovaným názvom, veľkosťou, dĺžkou, rozlíšením a príponou. Pre podrobnosti vyberie najviac 12 kandidátov vrátane jednej dostupnej 4K verzie. Po overení stôp zoradí výsledky znovu. Nuvio môže výsledné poradie zmeniť.
+Po kontrole zhody doplnok uprednostní SK, potom CZ a EN, vyššie rozlíšenie, parametre zvuku preferovanej stopy, body za zhodu, pôvod informácie o jazyku a priemerný dátový tok. Pri rovnakom ID ponechá jedinú položku. V rámci jednej služby odhaduje kópie podľa zhodného normalizovaného názvu, veľkosti v bajtoch, známej dĺžky, rozlíšenia a prípony. Tento odhad môže byť nepresný. Pre podrobnosti vyberie najviac 12 kandidátov vrátane jednej dostupnej 4K verzie. Po overení stôp zoradí výsledky znovu. Nuvio môže výsledné poradie zmeniť.
 
 Preklady sa načítavajú súbežne s hľadaním. Po nájdení aspoň štyroch kandidátov čaká doplnok na ostatné dopyty do 0,4 s, pri jednom až troch do 0,95 s. Celkový limit čakania na vyhľadávanie je 9 s. Načítanie titulu v Nuviu a režim kontroly stôp majú vlastné časy. **Pri malom počte výsledkov obnov zdroje po chvíli kruhovou šípkou.** Pomalšie verejné dopyty môžu medzitým dobehnúť. Pri výpadku prekladov funguje hlavný názov. Neštandardné označenie, chýbajúci rok, preklad či chybné údaje môžu viesť k zámene alebo chýbajúcemu výsledku.
 
 Verejné odpovede z vyhľadávania sa uchovávajú v pamäti najviac dve minúty, preklady najviac šesť hodín. Vypnutie zdrojov vymaže tieto vyrovnávacie pamäte. Doplnenie prekladov na pozadí samotné nespúšťa overovanie stôp ani prehrávanie.
 
+Na konci riadka s veľkosťou je názov zdrojovej služby. V12.4 vyhľadáva na FastShare. Pre budúce služby podporuje spoločný zoznam zlúčenie podľa rovnakej veľkosti a SHA-256 celého súboru, ak ho poskytovatelia dodajú. Pri zhode je prvá uvedená služba vybraná na prehrávanie. Doplnok kvôli porovnaniu nesťahuje video.
+
 ## Stopy a zobrazenie
 
 Na TV otvor **Testovať → Stopy a zobrazenie**. Zmena sa prejaví pri novom vyhľadaní zdrojov. V tej istej ponuke môžeš upraviť filter RU/UA bez mobilu.
 
-Variant C zobrazí dostupné jazyky s kanálmi, titulky a potom veľkosť, dátový tok a dĺžku. Ak sú známe, pridá formát súboru a snímkovú frekvenciu. V ponuke **Zvukové kodeky a názov súboru** môžeš tieto dve položky zapínať nezávisle. Pri aktualizácii sa prevezme doterajšia voľba zobrazenia názvu súboru.
+Variant C zobrazí dostupné jazyky s kanálmi, titulky a potom veľkosť, dátový tok a dĺžku. Ak sú známe, pridá formát súboru a snímkovú frekvenciu. Položky **Zvukové kodeky** a **Názov súboru** sa prepínajú samostatne tlačidlom OK. Vpravo uvidíš náhľad na ukážkovom súbore. Pri aktualizácii sa prevezme doterajšia voľba zobrazenia názvu súboru.
 
 Pre grafické odznaky otvor v Nuviu **Streams Layout → Fusion badge URLs**, importuj [balík FastShare Direct](https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/fusion/badges.json) a v **Badge position** vyber **Top**. Odkaz môžeš vložiť aj z mobilu cez QR kód v nastaveniach Fusion. Nuvio 1.1.1 uloží až tri balíky a v zozname zdrojov používa jeden aktívny balík. Nuvio zobrazí dostupné odznaky pre rozlíšenie, HDR a video kodek. Informácie o obraze sú čitateľné aj v texte karty. Nuvio riadi písmo, zalamovanie a umiestnenie nápisu **Naposledy**. HDR môže pochádzať z explicitného verejného údaja alebo z označenia vydania v názve súboru.
 
@@ -47,8 +49,8 @@ Prvé štyri verejné detaily sa môžu načítať už počas čakania na prekla
 | Režim | Čo načíta |
 | --- | --- |
 | Rýchlo | Výsledky vyhľadávania, odhad jazyka z názvu a priemerný dátový tok z veľkosti a dĺžky. |
-| Detail | Predvolený režim. Načíta verejné stránky najviac 12 nájdených súborov bez odosielania relácie FastShare. Na odpovede čaká najviac 2,4 s navyše. |
-| Overiť stopy zo súborov | Po výslovnom zapnutí skúsi navyše prečítať hlavičky najviac štyroch kandidátov MKV, WebM, MP4, M4V alebo MOV pri každom hľadaní vrátane automatického. Na výsledky čaká najviac 4,3 s navyše. Môže čerpať kredit pred spustením videa. |
+| Detail FastShare | Predvolený režim. Načíta verejné stránky najviac 12 nájdených súborov bez odosielania relácie FastShare. Na odpovede čaká najviac 2,4 s navyše. |
+| Overenie stôp | Po výslovnom zapnutí skúsi navyše prečítať hlavičky najviac štyroch kandidátov MKV, WebM, MP4, M4V alebo MOV pri každom hľadaní vrátane automatického. Na výsledky čaká najviac 4,3 s navyše. Môže čerpať kredit pred spustením videa. |
 
 Kontrola hlavičky prečíta najviac päť blokov po 32 KiB na súbor, iba ak server odpovie požadovaným rozsahom. Nie je to odhad účtovaného kreditu. Pri neúplných záznamoch, časovom limite alebo neočakávanom formáte môže niektorý údaj chýbať. Výsledky sa uchovávajú v pamäti doplnku najviac hodinu. Ak odpoveď príde neskôr, údaje môžeš vidieť po obnovení zdrojov. Prvé vyhľadanie môže trvať dlhšie než pri V11.4.
 
@@ -64,7 +66,7 @@ Kontrola hlavičky prečíta najviac päť blokov po 32 KiB na súbor, iba ak se
 
 Po obnovení zoznamu sa **▶ Naposledy** zaradí na prvé miesto v zdrojoch FastShare, pokiaľ je súbor stále medzi zhodami a prejde filtrami. Nuvio môže výsledky ďalej triediť. Záznam pre konkrétny film alebo epizódu vzniká od V12.1 pri prenose aspoň 1 MiB v jednej požiadavke prehrávača v Nuviu. Ide o odhad začatia prehrávania. Väčšie prednačítanie sa môže započítať. Otvorenie zoznamu a overenie hlavičiek samy záznam nevytvoria.
 
-Na boxe sa uchová najviac 80 záznamov s číselným identifikátorom titulu, prípadnou sériou a epizódou, identifikátorom súboru a jeho veľkosťou. Údaje zdieľajú používatelia doplnku na rovnakom zariadení. Vymažeš ich cez **Stopy a zobrazenie → Vymazať posledné prehrávané zdroje** alebo vypnutím zdrojov. Pozíciu pokračovania naďalej spravuje Nuvio.
+Na boxe sa uchová najviac 80 záznamov s číselným identifikátorom titulu, prípadnou sériou a epizódou, identifikátorom súboru a jeho veľkosťou. Údaje zdieľajú používatelia doplnku na rovnakom zariadení. Vymažeš ich cez **Stopy a zobrazenie → Vymazať históriu** alebo vypnutím zdrojov. Pozíciu pokračovania naďalej spravuje Nuvio.
 
 ## Prehrávanie na boxe
 
@@ -73,9 +75,9 @@ Prehrávač Nuvia dostane dočasnú adresu pre konkrétny súbor cez 127.0.0.1 n
 ## Samostatné prehrávanie cez Testovať
 
 1. V Nastaveniach otvor Pluginy a pridaj repozitár `https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/repo.json`. V10 môže zostať vypnutá.
-2. Vyber FastShare Direct V12.3 → Testovať → Skúsiť ukážku bez účtu. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
-3. Ak už vidíš „Relácia uložená“, pokračuj výberom videa. Prihlasovacie údaje zadávaj iba v dialógu na TV. Na stránke otvorenej z QR kódu sa nikdy neprihlasuj.
-4. Mobilom na rovnakej dôveryhodnej Wi-Fi naskenuj aktuálny QR kód. Vyhľadaj vlastné video, na začiatok ideálne MP4 s H.264 a AAC. Pri výsledku stlač Vybrať na TV.
+2. Vyber FastShare Direct V12.4 → Testovať → Skúsiť ukážku. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
+3. Ak je účet uložený, pokračuj výberom videa. Prihlasovacie údaje zadávaj iba v dialógu na TV. Na stránke otvorenej z QR kódu sa nikdy neprihlasuj.
+4. Otvor **Prehrať z mobilu**. Mobilom na rovnakej dôveryhodnej Wi-Fi naskenuj aktuálny QR kód. Vyhľadaj vlastné video, na začiatok ideálne MP4 s H.264 a AAC. Pri výsledku stlač Vybrať na TV.
 5. Na TV skontroluj názov, zvoľ Prehrať výber z mobilu a potom ExoPlayer. Tlačidlom Android môžeš samostatne spustiť systémový prehrávač. FastShare môže čerpať kredit. OK pozastaví prehrávanie, vľavo a vpravo posúvajú po 10 sekundách, hore mení zvukovú stopu, Späť ukončí video. Podporované formáty závisia od TV boxu.
 6. V Testovať možno odstrániť miestnu reláciu. Urob to aj pred odinštalovaním doplnku. Odstránenie kópie z boxu nezruší reláciu na serveri.
 
@@ -95,7 +97,7 @@ ExoPlayer má nastavený cieľ 4,5 s na štarte a 8,5 s po prerušení, načíta
 - Po potvrdení na TV doplnok načíta https://fastshare.cloud/login. Na odoslanie formulára použije dočasné cookies z tejto stránky. Meno alebo e-mail a heslo odošle priamo na https://fastshare.cloud/sql.php v tele jednej požiadavky HTTPS POST. Heslo nevkladá do adresy URL.
 - Ak odpoveď 302 alebo 303 neobsahuje reláciu na prehrávanie, doplnok môže nasledovať najviac tri presmerovania cez GET na vybrané stránky na https://fastshare.cloud. Vynechá parametre adresy aj fragment. Pri zmene domény alebo neznámej ceste sa zastaví. Po skončení pokusu vymaže dočasné cookies zo svojho zásobníka.
 - Na prehrávanie sa vyžaduje relácia FASTSHARE platná pre dátové servery na fastshare.cloud. Pri aktualizácii ostáva rovnaké úložisko relácie a nastavení.
-- V12.3 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
+- V12.4 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
 - QR kód otvorí dočasnú lokálnu stránku HTTP na štyri minúty. Stránka môže vyhľadávať, meniť filter a navrhnúť video. Prehratie vyžaduje potvrdenie na TV. Kód nesprístupňuje prihlasovací formulár, cookie ani adresy súborov cez lokálne rozhranie. Identifikátor testu a filter sa zdieľajú s V10.
 - V režime Testovať vidíš výsledky mobilného vyhľadávania aj pri zapnutom filtri. Pri príprave prehrávania sa overí zoznam stôp, ktorý poskytol prehrávač. S aktívnym filtrom sa video iba s RU a/alebo UA zvukom zastaví. Ďalší alebo neznámy jazyk video ponechá. Na načítanie stôp sa už môžu preniesť dáta.
 - Prihlásenie, Android Keystore, obraz, zvuk a posun treba potvrdiť na skutočnom zariadení. Hlásenie „Relácia uložená“ potvrdzuje lokálny záznam, nie jeho platnosť na serveri.

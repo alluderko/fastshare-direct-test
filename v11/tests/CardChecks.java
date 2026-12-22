@@ -29,7 +29,30 @@ final class CardChecks {
             }
         }finally{c.disconnect();}
     }
+    static Cards.Pick source(String provider,String filename,String digest,long bytes){
+        Fast.Video v=new Fast.Video(filename,StreamChecks.URL_TEXT,bytes,5400,provider,digest);
+        return new Cards.Pick(v,1080,65,"","sk");
+    }
+    static void copies(){
+        String digest=String.join("",Collections.nCopies(64,"a"));
+        Cards.Pick last=source("Webshare","Film SK.mkv",digest,9000);
+        last.last=true;
+        Cards.Pick alternate=source("FastShare","Film.2020.Dabing.mkv",digest.toUpperCase(Locale.ROOT),9000);
+        Cards.Pick different=source("SKTorrent","Film SK.mkv",digest,9001);
+        List<Cards.Pick> merged=Cards.unique(Arrays.asList(last,alternate,different));
+        check(merged.size()==2&&merged.get(0)==last);
+        last.describe(null,null,true,false,false);
+        check(last.name.contains("Naposledy")&&last.label.contains("Webshare / FastShare"));
+        Cards.Pick fast=source("FastShare","Film SK.mkv","",9000);
+        Cards.Pick web=source("Webshare","Film SK.mkv","",9000);
+        Cards.Pick copy=source("FastShare","Film.SK.mkv","",9000);
+        Cards.Pick other=source("FastShare","Film EN.mkv","",9000);
+        check(Cards.unique(Arrays.asList(fast,web,copy,other)).size()==3);
+        check(Cards.unique(Arrays.asList(source("FastShare","Film HDR10.mkv","",9000),
+            source("FastShare","Film HDR10+.mkv","",9000))).size()==2);
+    }
     static void run()throws Exception{
+        copies();
         JSONArray list=new JSONArray()
             .put(file(1,"Test 2020 [Audio: RU only].mp4",90))
             .put(file(2,"Test 2020 SK-RU.mkv",90)).put(file(2,"Test 2020 SK-RU.mkv",90))

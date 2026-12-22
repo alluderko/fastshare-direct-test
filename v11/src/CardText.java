@@ -97,7 +97,7 @@ final class CardText {
             file==null&&web.hasSubs?"Titulky áno":"";
         // Nuvio's Fusion rules match this segment and can place the graphics above the text.
         p.name=row(p.last?"▶ Naposledy":"",p.episode,sound,picture.isEmpty()?"":"📺 ["+picture+"]");
-        p.label=(titles.isEmpty()?"":titles+"\n")+row(size,rate,time,p.ext,web.fps)
+        p.label=(titles.isEmpty()?"":titles+"\n")+row(size,rate,time,p.ext,web.fps,String.join(" / ",p.providers))
             +(original?"\n"+v.title:"");
     }
     static List<String> languagesForSubs(MediaInfo file,MediaInfo web){
