@@ -17,16 +17,17 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V12.2"
+    override fun getName() = "FastShare Direct V12.3"
     override fun getUseMetaLoadResponse() = true
 
-    private fun tag(value: Any?, id: Int): Any? {
+    private fun tag(value: Any?, id: Int, started: Long): Any? {
+        val titleMs = (System.nanoTime() - started) / 1000000L
         when (value) {
-            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration, id, null, null)
+            is MovieLoadResponse -> value.dataUrl = Cards.encode(value.name, value.year, null, null, value.duration, id, null, null, titleMs)
             is TvSeriesLoadResponse -> for (ep in value.episodes) {
                 Titles.remember(id, ep.season, ep.episode, ep.name)
                 ep.data = if (ep.season != null && ep.episode != null)
-                    Cards.encode(value.name, value.year, ep.season, ep.episode, ep.runTime, id, ep.name, ep.date) else "FSD14:"
+                    Cards.encode(value.name, value.year, ep.season, ep.episode, ep.runTime, id, ep.name, ep.date, titleMs) else "FSD14:"
             }
             else -> { Panel.Pref(context).report("C2 · chýbajú údaje o titule");return null }
         }
@@ -43,14 +44,15 @@ class Probe(private val context: Context) : TmdbProvider() {
         Panel.Pref(context).report("C1 · načítanie titulu z TMDB")
         val id = url.substringAfterLast("/").toIntOrNull() ?: return null
         Lookup.live.warm(id, url.contains("/tv/"))
+        val started = System.nanoTime()
         val wrapped = object : Continuation<Any?> {
             override val context = c.context
             override fun resumeWith(result: Result<Any?>) {
-                (c as Continuation<Any?>).resumeWith(result.mapCatching { tag(it, id) })
+                (c as Continuation<Any?>).resumeWith(result.mapCatching { tag(it, id, started) })
             }
         }
         val value = super.load(url, wrapped)
-        return if (value === COROUTINE_SUSPENDED) value else tag(value, id)
+        return if (value === COROUTINE_SUSPENDED) value else tag(value, id, started)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -67,9 +69,11 @@ class Probe(private val context: Context) : TmdbProvider() {
         var count = 0
         val start = System.nanoTime()
         var searchMs = 0L
+        var titleTime = ""
         try {
             prefs.report("C4 · vyhľadávanie na FastShare")
             val t = Cards.Target(data)
+            if (t.titleMs >= 0) titleTime = "titul ${t.titleMs} ms · "
             val key = Recent.key(t)
             t.recent = prefs.recent(key)
             val access = prefs.access(vault)
@@ -78,9 +82,10 @@ class Probe(private val context: Context) : TmdbProvider() {
             var picks = Lookup.live.find(t) { early -> batch.startPages(early) }
             searchMs = (System.nanoTime() - start) / 1000000L
             if (picks.isNotEmpty() && prefs.cards()) {
+                prefs.report("C6 · ${titleTime}hľadanie $searchMs ms · načítavam stopy")
                 picks = batch.finish(picks, filter, prefs.audioCodecs(), prefs.filename())
             }
-            if (picks.isEmpty()) prefs.report("C5 · bez zhody na FastShare")
+            if (picks.isEmpty()) prefs.report("C5 · ${titleTime}hľadanie $searchMs ms · bez zdrojov")
             if (picks.isEmpty() || !prefs.cards() || !vault.saved()) return false
             prefs.report("C6 · príprava zdrojov")
             val bridge = Bridge.obtain { file ->
@@ -100,7 +105,7 @@ class Probe(private val context: Context) : TmdbProvider() {
         }
         if (count > 0) {
             val infoMs = (System.nanoTime() - start) / 1000000L - searchMs
-            prefs.report("C7 · $count zdrojov · hľadanie $searchMs ms · príprava $infoMs ms")
+            prefs.report("C7 · $count zdrojov · ${titleTime}hľadanie $searchMs ms · príprava $infoMs ms")
         }
         return count > 0
     }

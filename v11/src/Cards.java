@@ -21,6 +21,9 @@ final class Cards {
         return encode(name,year,season,episode,minutes,0,null,null);
     }
     static String encode(String name,Integer year,Integer season,Integer episode,Integer minutes,int id,String episodeName,Long date){
+        return encode(name,year,season,episode,minutes,id,episodeName,date,-1);
+    }
+    static String encode(String name,Integer year,Integer season,Integer episode,Integer minutes,int id,String episodeName,Long date,long titleMs){
         if(name==null||name.trim().isEmpty()||name.length()>140)return "FSD14:";
         if((season==null)!=(episode==null))return "FSD14:";
         int airYear=0;
@@ -30,10 +33,11 @@ final class Cards {
         }
         if(episodeName==null||episodeName.length()>150)episodeName="";
         return "FSD14:"+new JSONArray().put(name).put(year==null?0:year.intValue())
-            .put(season==null?-1:season.intValue()).put(episode==null?-1:episode.intValue()).put(minutes==null?0:minutes.intValue()).put(0).put(id).put(episodeName).put(airYear);
+            .put(season==null?-1:season.intValue()).put(episode==null?-1:episode.intValue()).put(minutes==null?0:minutes.intValue()).put(0).put(id).put(episodeName).put(airYear).put(titleMs);
     }
     static final class Target {
         final String title,key;
+        final long titleMs;
         String recent="";
         final int year,season,episode,minutes,id,airYear;
         final Map<String,String> names=new LinkedHashMap<>();
@@ -54,7 +58,7 @@ final class Cards {
             title=a.getString(0).trim();key=norm(title);year=a.getInt(1);minutes=a.optInt(4,0);
             season=a.getInt(2);episode=a.getInt(3);
             // Position 5 is reserved for old V11.6 cards.
-            id=a.optInt(6,0);airYear=a.optInt(8,0);
+            id=a.optInt(6,0);airYear=a.optInt(8,0);titleMs=a.optLong(9,-1);
             alias(title);episodeName(a.optString(7,""));
             if(key.isEmpty()||title.length()>140||season< -1||episode< -1||(season<0)!=(episode<0))
                 throw new IllegalArgumentException();
@@ -81,7 +85,13 @@ final class Cards {
             String id=v.url.substring(v.url.lastIndexOf('=')+1);
             page=slug.matches("[a-zA-Z0-9._-]{1,290}")&&!slug.startsWith(".")?
                 "https://fastshare.cloud/"+id+"/"+slug:"";
-            describe(null,null,false,false,false);
+            // Only the language hints affect ranking before the final metadata pass.
+            rankLanguage(hint.audio);
+        }
+        private String rankLanguage(List<String> audio){
+            String preferred=audio.contains("SK")?"SK":audio.contains("CZ")?"CZ":audio.contains("EN")?"EN":"";
+            languageRank=preferred.equals("SK")?3:preferred.equals("CZ")?2:preferred.equals("EN")?1:0;
+            return preferred;
         }
         void describe(MediaInfo web,MediaInfo file,boolean filter,boolean codecs,boolean original){
             if(web==null)web=new MediaInfo();
@@ -95,8 +105,7 @@ final class Cards {
                 (!hint.audio.isEmpty()&&!Language.hide(hint.audio,true));
             hidden=filter&&indexed&&!conflict&&!ambiguous&&Language.hide(audio,indexed);
             if(indexed)audio=CardText.languages(file,web);
-            String preferred=audio.contains("SK")?"SK":audio.contains("CZ")?"CZ":audio.contains("EN")?"EN":"";
-            languageRank=preferred.equals("SK")?3:preferred.equals("CZ")?2:preferred.equals("EN")?1:0;
+            String preferred=rankLanguage(audio);
             sourceRank=fromName?0:ambiguous?1:indexed?3:2;
             soundRank=0;
             for(int i=0;i<audio.size();i++){

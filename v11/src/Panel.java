@@ -93,7 +93,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.2").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.3").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -184,7 +184,7 @@ final class Panel {
                     root.addView(iv,h*53/100,h*53/100);}
                 LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);
                 right.setPadding(h/18,0,0,0);root.addView(right,h*88/100,-2);
-                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12.2");
+                TextView title=new TextView(a);title.setText("FastShare Direct   /   V12.3");
                 title.setTextSize(0,h*.046f);title.setTextColor(0xff76e8c3);right.addView(title);
                 TextView status=new TextView(a);status.setTextSize(0,h*.029f);status.setTextColor(Color.WHITE);
                 right.addView(status,-1,(int)(h*.22));

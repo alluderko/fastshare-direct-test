@@ -9,6 +9,7 @@ import javax.net.ssl.HttpsURLConnection;
 // separately opt-in and accepts a bounded 206 response only.
 final class Details {
     interface Access { int mode(); String session()throws Exception; }
+    interface PageReader { MediaInfo read(Cards.Pick pick,long until)throws Exception; }
     private static final long MINUTE=TimeUnit.MINUTES.toNanos(1);
     private static final class Entry {
         final MediaInfo info;final long until;
@@ -95,48 +96,106 @@ final class Details {
     private static MediaInfo known(Cards.Pick p,boolean file){
         Entry e=cached(key(p,file));return e==null?null:e.info;
     }
-    private static void submit(Cards.Pick p,boolean file,Access access,long until,List<Future<?>> work){
+    private static Void read(Cards.Pick p,boolean file,Access access,long until,PageReader reader){
         String id=key(p,file);
-        if(cached(id)!=null)return;
-        try{
-            work.add((file?files:pages).submit(()->{
-                if(access.mode()<(file?2:1)||System.nanoTime()>until||!claim(id))return;
-                MediaInfo info=null;
-                try{info=file?probe(p.video,access,until):publicPage(p,until);}
-                catch(Exception ignored){}finally{release(id,info);}
-            }));
-        }catch(RejectedExecutionException ignored){}
+        if(access.mode()<(file?2:1)||System.nanoTime()>until||!claim(id))return null;
+        MediaInfo info=null;
+        try{info=file?probe(p.video,access,until):reader.read(p,until);}
+        catch(Exception ignored){}finally{release(id,info);}
+        return null;
     }
     static final class Batch {
         private final Access access;
-        private final Set<String> scheduled=new HashSet<>();
-        private final List<Future<?>> first=new ArrayList<>(),rest=new ArrayList<>();
-        Batch(Access a){access=a;}
-        private void page(Cards.Pick p,long until,boolean priority){
-            if(!p.page.isEmpty()&&scheduled.size()<12&&cached(key(p,false))==null&&scheduled.add(key(p,false)))
-                submit(p,false,access,until,priority?first:rest);
+        private final PageReader reader;
+        private final Map<String,FutureTask<Void>> scheduled=new HashMap<>();
+        Batch(Access a){this(a,Details::publicPage);}
+        Batch(Access a,PageReader r){access=a;reader=r;}
+        private void page(Cards.Pick p,long until){
+            String id=key(p,false);
+            if(p.page.isEmpty()||scheduled.size()>=12||cached(id)!=null||scheduled.containsKey(id))return;
+            FutureTask<Void> job=new FutureTask<Void>(()->read(p,false,access,until,reader)){
+                protected void done(){synchronized(Batch.this){Batch.this.notifyAll();}}
+            };
+            scheduled.put(id,job);
+            try{pages.execute(job);}catch(RejectedExecutionException e){job.cancel(false);}
         }
         // Overlap public details with pending title translations. Never start
         // paid reads until the final selection is known.
         void startPages(List<Cards.Pick> picks){
             if(access.mode()==0)return;
             long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(9);
-            for(Cards.Pick p:picks)page(p,until,true);
+            for(Cards.Pick p:picks)page(p,until);
+        }
+        private boolean pending(Cards.Pick p){
+            Future<?> job=scheduled.get(key(p,false));
+            return job!=null&&!job.isDone();
+        }
+        private synchronized boolean awaitPages(List<Cards.Pick> priority,long deadline){
+            long usefulAt=0;
+            while(true){
+                boolean pending=false,lastPending=false,useful=false;
+                for(Cards.Pick p:priority){
+                    boolean waiting=pending(p);
+                    pending|=waiting;
+                    lastPending|=waiting&&p.last;
+                    useful|=known(p,false)!=null;
+                }
+                if(!pending)return true;
+                long now=System.nanoTime();
+                if(useful&&usefulAt==0)usefulAt=now;
+                long cutoff=usefulAt==0?deadline:
+                    Math.min(deadline,usefulAt+TimeUnit.MILLISECONDS.toNanos(lastPending?700:350));
+                if(now>=cutoff)return false;
+                try{TimeUnit.NANOSECONDS.timedWait(this,cutoff-now);}
+                catch(InterruptedException ex){Thread.currentThread().interrupt();return false;}
+            }
         }
         List<Cards.Pick> finish(List<Cards.Pick> picks,boolean filter,boolean codecs,boolean original){
             int mode=access.mode();
             long start=System.nanoTime(),until=start+TimeUnit.SECONDS.toNanos(9);
+            Set<String> selected=new HashSet<>();
+            for(Cards.Pick p:picks)selected.add(key(p,false));
+            for(Map.Entry<String,FutureTask<Void>> job:scheduled.entrySet())
+                if(!selected.contains(job.getKey())&&pages.remove(job.getValue()))job.getValue().cancel(false);
             if(mode>0){
-                int probes=0,index=0;
-                for(Cards.Pick p:picks){
-                    boolean probe=mode==2&&probes<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V");
-                    page(p,until,index++<4||probe);
+                List<Cards.Pick> ordered=new ArrayList<>(picks),priority=new ArrayList<>(),secondary=new ArrayList<>(),
+                    probed=new ArrayList<>();
+                List<Future<?>> paid=new ArrayList<>();
+                ordered.sort(Comparator.comparing(p->!p.last));
+                int index=0;
+                for(Cards.Pick p:ordered){
+                    boolean probe=mode==2&&probed.size()<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V");
+                    (index++<4||p.last||probe?priority:secondary).add(p);
                     if(probe){
-                        probes++;submit(p,true,access,until,first);
+                        probed.add(p);
+                        if(cached(key(p,true))==null){
+                            try{paid.add(files.submit(()->read(p,true,access,until,reader)));}
+                            catch(RejectedExecutionException ignored){}
+                        }
                     }
                 }
-                await(first,start+TimeUnit.MILLISECONDS.toNanos(mode==2?4300:2400));
-                await(rest,start+TimeUnit.MILLISECONDS.toNanos(1250));
+                for(Cards.Pick p:priority)page(p,until);
+                for(Cards.Pick p:secondary)page(p,until);
+                long paidDeadline=start+TimeUnit.MILLISECONDS.toNanos(4300);
+                if(awaitPages(priority,start+TimeUnit.MILLISECONDS.toNanos(2400))){
+                    List<Future<?>> tail=new ArrayList<>();
+                    for(Cards.Pick p:secondary)if(pending(p))tail.add(scheduled.get(key(p,false)));
+                    long secondaryDeadline=Math.min(start+TimeUnit.MILLISECONDS.toNanos(1250),
+                        System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(200));
+                    await(tail,secondaryDeadline);
+                }
+                await(paid,paidDeadline);
+                // A public list can contradict an otherwise definitive embedded language list.
+                if(filter){
+                    List<Future<?>> corroboration=new ArrayList<>();
+                    for(Cards.Pick p:probed){
+                        MediaInfo file=known(p,true);
+                        if(pending(p)&&file!=null&&file.embedded&&!file.fromTitle&&Language.hide(file.audio,true)&&
+                            (p.hint.audio.isEmpty()||Language.hide(p.hint.audio,true)))
+                            corroboration.add(scheduled.get(key(p,false)));
+                    }
+                    await(corroboration,paidDeadline);
+                }
             }
             List<Cards.Pick> out=new ArrayList<>();
             for(Cards.Pick p:picks){

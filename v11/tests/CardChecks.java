@@ -65,6 +65,9 @@ final class CardChecks {
         check(expected.isEmpty());
         // A cached V11.6 request may still include the old rating field.
         Cards.Target old=new Cards.Target("FSD14:[\"Test\",2020,-1,-1,90,82]");
+        check(old.titleMs==-1);
+        Cards.Target timed=new Cards.Target(Cards.encode("Test",2020,null,null,90,10,null,null,732));
+        check(timed.titleMs==732&&timed.id==10);
         for(Cards.Pick p:Cards.select(old,raw)){
             p.describe(null,null,true,true,true);
             check(!p.label.contains("TMDB")&&!p.label.contains("⭐")&&!p.label.endsWith("\n"));

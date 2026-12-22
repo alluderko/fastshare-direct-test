@@ -3,6 +3,7 @@ import java.io.*;
 import java.util.*;
 import java.net.*;
 import java.security.cert.Certificate;
+import java.util.concurrent.*;
 import javax.net.ssl.HttpsURLConnection;
 import static sk.fsd.v11.Checks.check;
 
@@ -31,6 +32,39 @@ final class MetadataChecks {
     static MediaInfo parse(byte[] bytes)throws IOException{
         return new TrackIndex((pos,n)->Arrays.copyOfRange(bytes,(int)pos,(int)pos+n),bytes.length).read();
     }
+    private static Cards.Pick preview(String id){
+        Fast.Video file=new Fast.Video("Film.mkv",StreamChecks.URL_TEXT+id,2000000000L,5400);
+        return new Cards.Pick(file,1080,1,"film.mkv","");
+    }
+    private static void publicPageWait()throws Exception{
+        Cards.Pick stale=preview("stale"),slow=preview("slow"),fast=preview("fast"),last=preview("last");
+        last.last=true;
+        CountDownLatch staleStarted=new CountDownLatch(1),release=new CountDownLatch(1);
+        Details.Batch batch=new Details.Batch(new Details.Access(){
+            public String session(){throw new AssertionError();}
+            public int mode(){return 1;}
+        },(pick,until)->{
+            if(pick==stale||pick==slow){
+                if(pick==stale)staleStarted.countDown();
+                release.await();
+                return null;
+            }
+            MediaInfo info=new MediaInfo();
+            info.audio.add("SK");
+            return info;
+        });
+        ExecutorService callers=Executors.newSingleThreadExecutor();
+        try{
+            batch.startPages(Collections.singletonList(stale));
+            check(staleStarted.await(2,TimeUnit.SECONDS));
+            List<Cards.Pick> picks=callers.submit(()->batch.finish(Arrays.asList(slow,fast,last),true,false,false))
+                .get(1500,TimeUnit.MILLISECONDS);
+            check(picks.size()==3&&picks.get(0)==last&&last.languageRank==3&&fast.languageRank==3);
+        }finally{
+            release.countDown();
+            callers.shutdownNow();
+        }
+    }
     static void run()throws Exception{
         String html="<div class=\"vf-resdur\"><b>Audio stopy:</b> slk, anglicky<br><b>Titulky:</b> česky<br></div>"+
             "<b>Video:</b><br>Kodek: H.265 / HEVC<br>Bitrate: 3500 kbps<br>Počet snímků za vteřinu: 24<br>"+
@@ -42,6 +76,7 @@ final class MetadataChecks {
         check(MediaInfo.hints("Film.CZtit.mkv").audio.isEmpty());
         Fast.Video v=new Fast.Video("Film 1080p HDR10+.x265 SK.mkv",StreamChecks.URL_TEXT,2000000000L,5400);
         Cards.Pick p=new Cards.Pick(v,1080,1,"film-sk.mkv","1080p hdr10 x265 sk");
+        p.describe(null,null,false,false,false);
         check(p.name.contains("(názov)")&&!p.label.contains(v.title));
         p.describe(web,null,true,true,true);
         check(p.name.contains("SK / EN")&&!p.name.contains("CZ")&&p.label.contains("Titulky CZ")&&p.label.contains(v.title));
@@ -108,6 +143,7 @@ final class MetadataChecks {
             public String session(){throw new AssertionError();}
             public int mode(){return 0;}
         }).finish(Arrays.asList(p),true,false,false).size()==1);
+        publicPageWait();
         System.out.println("Metadata, languages, range boundaries, malformed data and opt-out checks OK");
     }
 }
