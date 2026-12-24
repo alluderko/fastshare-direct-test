@@ -46,16 +46,17 @@ final class Search {
             if(f==null) continue;
             String name=f.optString("filename","").trim();
             if(!name.toLowerCase(Locale.ROOT).matches(".+\\.(mp4|mkv|avi|m4v|mov|webm|ts|wmv|mpg|mpeg)"))continue;
+            String url=f.optString("download_url","");
+            JSONObject size=f.optJSONObject("data"); long bytes=size==null?0:size.optLong("value",0);
+            if(Fast.mislabeled(url,bytes,name))continue;
             videos++;
             String res=f.optString("resolution","").trim().replace("coded_","");
             if(!res.matches("[0-9]{3,4}p|[0-9]{2,5}[x×][0-9]{2,5}( px)?"))res="Bez rozlíšenia";else hd++;
-            JSONObject size=f.optJSONObject("data"); long bytes=size==null?0:size.optLong("value",0);
             JSONObject dur=f.optJSONObject("duration"); long time=dur==null?0:dur.optLong("value",0);
             rows.append("<li>").append(escape(name)).append("<small>").append(escape(res));
             if(bytes>0)rows.append(String.format(Locale.US," · %.2f GB",bytes/1e9));
             if(time>0)rows.append(" · ").append(time/60).append(" min");
 
-            String url=f.optString("download_url","");
             Fast.Video candidate=new Fast.Video(name,url,bytes,time);
             if(!candidate.bitrate().isEmpty())rows.append(" · priemer ").append(candidate.bitrate());
             rows.append("</small>");

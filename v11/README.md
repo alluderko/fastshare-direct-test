@@ -1,19 +1,21 @@
-# FastShare Direct V12.5 pre Nuvio TV 1.1.1
+# FastShare Direct V12.6 pre Nuvio TV 1.1.1
 
 Experimentálny doplnok CS3 pre Android TV. Cez Testovať nastavíš účet a môžeš vyskúšať samostatný prehrávač. Voliteľne sprístupníš zdroje aj na kartách filmov a seriálov. V diagnostike tlačidla Testovať sa môže zobraziť nula streamov, keďže otvára nastavenia.
 
 ## Aktualizácia z V11 alebo V12
 
-V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct. Skontroluj názov V12.5 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
+V časti Pluginy použi kruhovú šípku pri repozitári FastShare Direct. Skontroluj názov V12.6 pri poskytovateľovi aj na obrazovke po stlačení Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
 
 ## Zdroje na kartách Nuvia
 
-1. Otvor **FastShare Direct V12.5 → Testovať**. Prihlás sa cez **Účet Webshare** alebo **Účet FastShare** priamo na TV. Stačí jeden účet, môžeš použiť oba. QR kód nepotrebuješ.
+1. Otvor **FastShare Direct V12.6 → Testovať**. Prihlás sa cez **Účet Webshare** alebo **Účet FastShare** priamo na TV. Stačí jeden účet, môžeš použiť oba. QR kód nepotrebuješ.
 2. Vyber **Zdroje v Nuviu → Zapnúť**. Funkcia je predvolene vypnutá. Rovnakým tlačidlom ju môžeš vypnúť.
 3. Zavri okno. Otvor v Nuviu film alebo konkrétnu epizódu seriálu a medzi zdrojmi vyhľadaj FastShare. Prehrávanie aj prednačítanie môže čerpať kredit FastShare. Používaj iba obsah, ku ktorému máš oprávnenie.
 4. Ak sa zdroje nezobrazia, otvor **Testovať → Diagnostika** a pozri si kód poslednej fázy. C0 znamená, že doplnok čaká na požiadavku. C1 až C3 označujú načítanie údajov z TMDB, C4 vyhľadávanie v pripojených službách, C5 prázdny zoznam a C6 prípravu zdrojov. C7 ukazuje počet odovzdaných zdrojov a časy v milisekundách. „Titul“ meria načítanie údajov o filme alebo seriáli, „hľadanie“ zahŕňa výber zhôd a „príprava“ zahŕňa zvyšné čakanie na stopy a odovzdanie odkazov. Pri staršom uloženom titule môže prvý čas chýbať. Vykreslenie zoznamu a čakanie na ostatné doplnky sú mimo tohto merania.
 
-## Ako V12.5 vyberá zdroje
+## Ako V12.6 vyberá zdroje
+
+Pri filme Lucy Shimmers and the Prince of Peace sa vynechá chybne pomenovaný súbor FastShare s ID 34714413 a veľkosťou 434389092 bajtov. Ostatné kópie sa posudzujú bežným spôsobom.
 
 Doplnok používa údaje o titule z Nuvia. Podľa identifikátora načíta verejné slovenské a české stránky titulu na www.themoviedb.org a pri seriáli aj preklady vybranej epizódy. Každá pripojená služba dostane najviac štyri rozličné dopyty podľa dostupného hlavného, slovenského, českého a pôvodného názvu. Pri seriáli doplní číslo série a epizódy. Pre vyhľadávanie odstráni diakritiku, v podrobnom zobrazení zachová názov súboru. Vyhľadávanie cez mobilnú stránku v režime Testovať je naďalej manuálne a iba pre FastShare.
 
@@ -34,7 +36,7 @@ Preklady sa načítavajú súbežne s hľadaním. Po nájdení aspoň štyroch k
 
 Verejné odpovede z vyhľadávania sa uchovávajú v pamäti najviac dve minúty, preklady najviac šesť hodín. Vypnutie zdrojov vymaže tieto vyrovnávacie pamäte. Doplnenie prekladov na pozadí samotné nespúšťa overovanie stôp ani prehrávanie.
 
-Na konci riadka s veľkosťou je názov zdrojovej služby. V12.5 prehľadáva pripojené služby súbežne. Spoločný zoznam podporuje zlúčenie podľa rovnakej veľkosti a SHA-256 celého súboru, ak ho poskytovatelia dodajú. Pri zhode je prvá uvedená služba vybraná na prehrávanie. Doplnok kvôli porovnaniu nesťahuje video.
+Na konci riadka s veľkosťou je názov zdrojovej služby. V12.6 prehľadáva pripojené služby súbežne. Spoločný zoznam podporuje zlúčenie podľa rovnakej veľkosti a SHA-256 celého súboru, ak ho poskytovatelia dodajú. Pri zhode je prvá uvedená služba vybraná na prehrávanie. Doplnok kvôli porovnaniu nesťahuje video.
 
 ## Stopy a zobrazenie
 
@@ -75,7 +77,7 @@ Prehrávač Nuvia dostane dočasnú adresu pre konkrétny súbor cez 127.0.0.1 n
 ## Samostatné prehrávanie cez Testovať
 
 1. V Nastaveniach otvor Pluginy a pridaj repozitár `https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/repo.json`. V10 môže zostať vypnutá.
-2. Vyber FastShare Direct V12.5 → Testovať → Skúsiť ukážku. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
+2. Vyber FastShare Direct V12.6 → Testovať → Skúsiť ukážku. Približne päťsekundový klip z developer.mozilla.org sa načíta celý do pamäte a overí prehrávanie H.264 bez účtu. Rýchlosť prenosu z FastShare overíš až s vlastným súborom.
 3. Ak je účet uložený, pokračuj výberom videa. Prihlasovacie údaje zadávaj iba v dialógu na TV. Na stránke otvorenej z QR kódu sa nikdy neprihlasuj.
 4. Otvor **Prehrať z mobilu**. Mobilom na rovnakej dôveryhodnej Wi-Fi naskenuj aktuálny QR kód. Vyhľadaj vlastné video, na začiatok ideálne MP4 s H.264 a AAC. Pri výsledku stlač Vybrať na TV.
 5. Na TV skontroluj názov, zvoľ Prehrať výber z mobilu a potom ExoPlayer. Tlačidlom Android môžeš samostatne spustiť systémový prehrávač. FastShare môže čerpať kredit. OK pozastaví prehrávanie, vľavo a vpravo posúvajú po 10 sekundách, hore mení zvukovú stopu, Späť ukončí video. Podporované formáty závisia od TV boxu.
@@ -100,7 +102,7 @@ ExoPlayer má nastavený cieľ 4,5 s na štarte a 8,5 s po prerušení, načíta
 - Údaje z file_info sú informatívne. Webshare nepotvrdzuje úplnosť zoznamu zvuku, samotný detail preto nespôsobí skrytie RU/UA. Pri chýbajúcom roku filmu sa vyžaduje overenie dĺžky. Režim Rýchlo preto môže ponúknuť menej výsledkov.
 - Pre prihlásenie Webshare sa používajú upravené triedy Md5Crypt a B64 z Apache Commons Codec 1.17.1. Licencia a oznámenie sú v third-party/codec a v balíku CS3.
 - Na prehrávanie z FastShare sa vyžaduje relácia FASTSHARE platná pre dátové servery na fastshare.cloud. Pri aktualizácii ostáva rovnaké úložisko relácie a nastavení.
-- V12.5 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
+- V12.6 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
 - QR kód otvorí dočasnú lokálnu stránku HTTP na štyri minúty. Stránka môže vyhľadávať, meniť filter a navrhnúť video. Prehratie vyžaduje potvrdenie na TV. Kód nesprístupňuje prihlasovací formulár, cookie ani adresy súborov cez lokálne rozhranie. Identifikátor testu a filter sa zdieľajú s V10.
 - V režime Testovať vidíš výsledky mobilného vyhľadávania aj pri zapnutom filtri. Pri príprave prehrávania sa overí zoznam stôp, ktorý poskytol prehrávač. S aktívnym filtrom sa video iba s RU a/alebo UA zvukom zastaví. Ďalší alebo neznámy jazyk video ponechá. Na načítanie stôp sa už môžu preniesť dáta.
 - Prihlásenie, Android Keystore, obraz, zvuk a posun treba potvrdiť na skutočnom zariadení. Hlásenie „Relácia uložená“ potvrdzuje lokálny záznam, nie jeho platnosť na serveri.

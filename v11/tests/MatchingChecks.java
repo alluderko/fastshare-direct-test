@@ -11,6 +11,18 @@ final class MatchingChecks {
         return new JSONObject().put("search",new JSONObject().put("file",new JSONArray(Arrays.asList(items)))).toString();
     }
     static void run()throws Exception{
+        String title="Lucy Shimmers and the Prince of Peace";
+        Cards.Target lucy=new Cards.Target(Cards.encode(title,2020,null,null,88));
+        JSONObject badCopy=file(34714413,title+" (2020) CZ Dabing.mp4",87);
+        badCopy.getJSONObject("data").put("value",434389092);
+        badCopy.getJSONObject("duration").put("value",5225);
+        check(Cards.select(lucy,response(badCopy)).isEmpty());
+        check(!Search.render(response(badCopy),new HashMap<>()).contains(title));
+        badCopy.put("download_url","https://data9.fastshare.cloud/download.php?id=34714414");
+        check(Cards.select(lucy,response(badCopy)).size()==1);
+        badCopy.put("download_url","https://data9.fastshare.cloud/download.php?id=34714413");
+        badCopy.getJSONObject("data").put("value",434389093);
+        check(Cards.select(lucy,response(badCopy)).size()==1);
         Cards.Target film=new Cards.Target(Cards.encode("Test Film",1994,null,null,90));
         film.alias("Iný názov");
         check(Match.identify(film,"test film 1994 cz",5400).points==85);

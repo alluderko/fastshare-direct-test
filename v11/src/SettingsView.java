@@ -74,7 +74,7 @@ final class SettingsView {
         root.addView(brand,new LinearLayout.LayoutParams(-1,px(51)));
         TextView title=label("FastShare Direct",42,TEXT,true);
         brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.5",17,MINT,true);
+        TextView version=label("V12.6",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);

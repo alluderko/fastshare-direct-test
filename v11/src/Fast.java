@@ -71,6 +71,12 @@ final class Fast {
             return dataHost(u)&&"/download.php".equals(u.getRawPath())&&u.getRawQuery()!=null&&u.getRawQuery().matches("id=[0-9]{1,16}");
         }catch(Exception e){return false;}
     }
+    // The preview and playback of this upload show another film. A corrected
+    // file under a different ID or size must still be eligible.
+    static boolean mislabeled(String url,long bytes,String name){
+        return bytes==434389092L&&url.endsWith("?id=34714413")&&allowed(url)&&
+            Cards.norm(name).contains("lucy shimmers and the prince of peace");
+    }
     static final class Video {
         final String title,url,provider,sha256;
         final long bytes,seconds;

@@ -222,7 +222,7 @@ final class Cards {
 
             JSONObject data=f.optJSONObject("data"),dur=f.optJSONObject("duration");
             long bytes=data==null?0:data.optLong("value",0),seconds=dur==null?0:dur.optLong("value",0);
-            if(bytes<=0||bytes>1000000000000L)continue;
+            if(bytes<=0||bytes>1000000000000L||(!ws&&Fast.mislabeled(url,bytes,name)))continue;
             String id=ws?"ws:"+url:url.substring(url.lastIndexOf('=')+1);
             if(seen.contains(id)||seconds<0||seconds>604800)continue;
             String stem=norm(name.substring(0,name.lastIndexOf('.')));
