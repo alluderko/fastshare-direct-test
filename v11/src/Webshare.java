@@ -126,7 +126,10 @@ final class Webshare {
         int rate=number(e,"bitrate");
         if(rate>0)m.rate=String.format(Locale.ROOT,"%.1f Mb/s",rate/1e6).replace('.',',');
         String fps=field(e,"fps");
-        if(fps.matches("[0-9]{1,3}([.][0-9]{1,3})?"))m.fps=fps+" fps";
+        if(fps.matches("[0-9]{1,3}([.][0-9]{1,15})?")){
+            long frames=Math.round(Double.parseDouble(fps));
+            if(frames>0)m.fps=frames+" fps";
+        }
         NodeList streams=e.getElementsByTagName("stream");
         for(int i=0;i<Math.min(64,streams.getLength());i++){
             Element stream=(Element)streams.item(i);

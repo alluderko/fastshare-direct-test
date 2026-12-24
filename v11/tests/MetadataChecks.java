@@ -33,7 +33,7 @@ final class MetadataChecks {
         return new TrackIndex((pos,n)->Arrays.copyOfRange(bytes,(int)pos,(int)pos+n),bytes.length).read();
     }
     private static Cards.Pick preview(String id){
-        Fast.Video file=new Fast.Video("Film.mkv",StreamChecks.URL_TEXT+id,2000000000L,5400);
+        Fast.Video file=new Fast.Video("Film "+id+".mkv",StreamChecks.URL_TEXT+id,2000000000L,5400);
         return new Cards.Pick(file,1080,1,"film.mkv","");
     }
     private static void publicPageWait()throws Exception{
@@ -77,13 +77,13 @@ final class MetadataChecks {
         Fast.Video v=new Fast.Video("Film 1080p HDR10+.x265 SK.mkv",StreamChecks.URL_TEXT,2000000000L,5400);
         Cards.Pick p=new Cards.Pick(v,1080,1,"film-sk.mkv","1080p hdr10 x265 sk");
         p.describe(null,null,false,false,false);
-        check(p.name.contains("(názov)")&&!p.label.contains(v.title));
+        check(p.name.contains("🇸🇰 SK*")&&!p.name.contains("(názov)")&&!p.label.contains(v.title));
         p.describe(web,null,true,true,true);
-        check(p.name.contains("SK / EN")&&!p.name.contains("CZ")&&p.label.contains("Titulky CZ")&&p.label.contains(v.title));
+        check(p.name.contains("🇸🇰 SK · 🇬🇧 EN")&&!p.name.contains("CZ")&&p.label.contains("Titulky CZ")&&p.label.contains(v.title));
         byte[] binary=hex("1a45dfa3 80 18538067 ff 1654ae6b a4 ae8a 838102 22b59c83 736c6b ae8a 838102 22b59c83 727573 ae8a 838111 22b59c83 636573");
         MediaInfo real=parse(binary);
         check(real.embedded&&real.audio.equals(Arrays.asList("SK","RU"))&&real.subs.equals(Collections.singletonList("CZ")));
-        p.describe(null,real,true,false,false);check(!p.hidden&&p.name.contains("✓"));
+        p.describe(null,real,true,false,false);check(!p.hidden&&!p.name.contains("✓")&&p.name.contains("🇸🇰 SK · 🇷🇺 RU"));
         real.audio.set(0,"UA");
         Cards.Pick ru=new Cards.Pick(new Fast.Video("Film RU.mkv",v.url,v.bytes,v.seconds),1080,1,"film-ru.mkv","ru");
         ru.describe(null,real,true,false,false);check(ru.hidden);
@@ -99,7 +99,7 @@ final class MetadataChecks {
         multi.codecs.addAll(Arrays.asList("TrueHD","AC-3","AAC"));
         multi.layouts.addAll(Arrays.asList("8 kan.","6 kan.","2.0"));
         p.describe(null,multi,true,true,true);
-        check(p.name.contains("🇬🇧 EN TrueHD 8 kan. · 🇬🇧 EN AC-3 6 kan. · 🇬🇧 EN AAC 2.0 ✓"));
+        check(p.name.contains("🇬🇧 EN TrueHD 8 kan. · 🇬🇧 EN AC-3 6 kan. · 🇬🇧 EN AAC 2.0")&&!p.name.contains("✓"));
         check(!p.label.contains("Zvukové stopy")&&!p.label.contains("Bez vložených"));
         check(p.label.endsWith("\n"+v.title)&&p.name.contains("📺 [1080p · HDR10+ · HEVC]")&&p.label.contains("3,0 Mb/s"));
         p.describe(null,multi,true,false,true);
@@ -120,12 +120,12 @@ final class MetadataChecks {
         mixed.layouts.addAll(Arrays.asList("2.0","6 kan."));
         mixed.codecs.addAll(Arrays.asList("AAC","AAC"));mixed.sound="AAC";mixed.embedded=true;
         p.describe(web,mixed,true,false,false);
-        check(p.name.contains("🇸🇰 SK 2.0 · 🇬🇧 EN 5.1 (web)")&&!p.name.contains("✓")&&!p.hidden);
+        check(p.name.contains("🇸🇰 SK 2.0 · 🇬🇧 EN 5.1")&&!p.name.contains("(web)")&&!p.name.contains("✓")&&!p.hidden);
         check(mixed.audio.get(1).equals("?")&&mixed.layouts.get(1).equals("6 kan."));
         check(p.label.startsWith("Titulky CZ\n2,00 GB")&&p.label.split("\n").length==2);
         mixed.audio.set(0,"?");mixed.layouts.set(0,"6 kan.");
         p.describe(web,mixed,true,false,false);
-        check(!p.name.contains("🇬🇧")&&p.name.contains("SK / EN (web)")&&!p.name.contains("5.1"));
+        check(p.name.contains("Neznámy 6 kan.")&&p.name.contains("🇸🇰 SK · 🇬🇧 EN")&&!p.name.contains("(web)")&&!p.name.contains("5.1"));
         mixed.audio.set(0,"RU");
         check(CardText.languages(mixed,web).equals(mixed.audio));
         web.audio.set(0,"UA");web.audio.set(1,"RU");

@@ -11,6 +11,7 @@ public final class Checks {
         MatchingChecks.run();
         WebshareChecks.run();
         MetadataChecks.run();
+        CopyChecks.run();
         String url="https://data1.fastshare.cloud/download.php?id=12345678";
         check(Fast.allowed(url));
         for(String bad:new String[]{"http://data.fastshare.cz/download.php?id=4",url+"&extra=1",

@@ -102,7 +102,8 @@ final class Fast {
             return resolved;
         }
         boolean webshare(){return Webshare.NAME.equals(provider)&&Webshare.id(url);}
-        String bitrate(){
+        String bitrate(){return bitrate(seconds);}
+        String bitrate(long seconds){
             if(bytes<=0||seconds<=0)return "";
             return String.format(Locale.ROOT,"%.1f Mb/s",bytes*8.0/seconds/1000000.0);
         }

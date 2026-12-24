@@ -1,6 +1,6 @@
 {
-  "name": "NuvioCine V12.8",
-  "description": "V12.8 · NuvioCine vyhľadáva filmy a seriály na FastShare a Webshare.",
+  "name": "NuvioCine V12.9",
+  "description": "V12.9 · Jednotné karty a zlučovanie kópií z FastShare a Webshare.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

@@ -75,7 +75,7 @@ final class SettingsView {
         section=label("",40,TEXT,true);
         section.setSingleLine(true);
         brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.8",17,MINT,true);
+        TextView version=label("V12.9",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
@@ -467,7 +467,7 @@ final class SettingsView {
         badge(badges,"4K UHD",0xffffcf76,0xff3d2707);
         badge(badges,"HDR10",0xffe6c6fb,0xff372245);
         badge(badges,"HEVC",0xff2e4359,TEXT);
-        TextView fusion=label("Odznaky Fusion",15,MUTED,false);
+        TextView fusion=label("Fusion · ukážka",15,MUTED,false);
         badges.addView(fusion);
         card.addView(badges);
         TextView name=label(sample.name,22,TEXT,true);

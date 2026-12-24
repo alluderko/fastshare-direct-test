@@ -45,48 +45,45 @@ final class CardText {
         }
         return match;
     }
+    private static String tag(String lang){
+        if(lang.equals("?"))return "Neznámy";
+        String icon=flag(lang);
+        return icon.equals(lang)?lang:icon+" "+lang;
+    }
+    private static String tags(List<String> codes){
+        List<String> values=new ArrayList<>();
+        for(String code:new LinkedHashSet<>(codes))values.add(tag(code));
+        return String.join(" · ",values);
+    }
     static String audio(MediaInfo file,MediaInfo web,MediaInfo hint,boolean showCodecs){
-        if(file==null&&!web.audio.isEmpty()&&web.layouts.size()==web.audio.size()&&web.codecs.size()==web.audio.size()){
-            List<String> rows=new ArrayList<>();
-            for(int i=0;i<web.audio.size();i++){
-                String code=web.audio.get(i);
-                rows.add((("?".equals(code)?"Neznámy":code)+" "+(showCodecs?web.codecs.get(i):"")+" "+web.layouts.get(i)).trim().replace("  "," "));
-            }
-            String hints=web.audio.contains("?")&&!hint.audio.isEmpty()?" · "+MediaInfo.languages(hint.audio,3)+" (názov)":"";
-            return String.join(" · ",rows)+hints;
-        }
-        if(file==null){
-            boolean guess=web.audio.isEmpty();
-            String langs=MediaInfo.languages(guess?hint.audio:web.audio,5);
-            if(langs.isEmpty())langs="Jazyk neuvedený";
-            else if(guess)langs+=" (názov)";
+        boolean detailed=file!=null;
+        MediaInfo tracks=detailed?file:web;
+        List<String> langs=detailed?languages(file,web):web.audio;
+        if(langs.isEmpty()||(!detailed&&tracks.layouts.isEmpty()&&tracks.codecs.isEmpty())){
+            String label=langs.isEmpty()?(hint.audio.isEmpty()?"Neznámy":tags(hint.audio)+"*"):tags(langs);
             String format=((showCodecs?web.sound:"")+" "+web.layout).trim();
-            return web.audio.size()==1?(langs+" "+format).trim():row(langs,format);
+            return langs.size()==1?(label+" "+format).trim():row(label,format);
         }
-        List<String> tracks=new ArrayList<>(),langs=languages(file,web);
-        int layoutIndex=compatible(file,web);
+        // Per-track API data and container tracks share one formatter. A count
+        // alone cannot establish 5.1/7.1, even if the speaker count fits.
+        int layoutIndex=detailed?compatible(file,web):-1;
+        List<String> rows=new ArrayList<>();
         for(int i=0;i<langs.size();i++){
-            String lang=langs.get(i);
-            String codec=i<file.codecs.size()?file.codecs.get(i):"";
-            String channels=i<file.layouts.size()?file.layouts.get(i):"";
+            String codec=i<tracks.codecs.size()?tracks.codecs.get(i):"";
+            String channels=i<tracks.layouts.size()?tracks.layouts.get(i):"";
             if(i==layoutIndex)channels=web.layout;
-            if(codec.isEmpty())codec=file.sound;
+            if(codec.isEmpty())codec=tracks.sound;
             if(codec.equals("MP4A"))codec="";
             if(codec.isEmpty()&&langs.size()==1)codec=web.sound;
-            if(!showCodecs)codec="";
-            String graphic=flag(lang);
-            String tag=lang.equals("?")?"Neznámy":graphic.equals(lang)?lang:graphic+" "+lang;
-            tracks.add((tag+" "+codec+" "+channels).trim().replace("  "," ")+
-                (lang.equals(file.audio.get(i))?"":" (web)"));
+            rows.add((tag(langs.get(i))+" "+(showCodecs?codec:"")+" "+channels).trim().replace("  "," "));
         }
-        String suffix=file.fromTitle?" (názov stopy)":!file.audio.contains("?")?" ✓":"";
         if(langs.contains("?")){
-            List<String> extra=new ArrayList<>(web.audio);
+            boolean guess=web.audio.isEmpty()||!detailed;
+            List<String> extra=new ArrayList<>(guess?hint.audio:web.audio);
             extra.removeAll(langs);
-            if(!extra.isEmpty())suffix+=" · "+MediaInfo.languages(extra,4)+" (web)";
-            else if(web.audio.isEmpty()&&!hint.audio.isEmpty())suffix+=" · "+MediaInfo.languages(hint.audio,3)+" (názov)";
+            if(!extra.isEmpty())rows.add(tags(extra)+(guess?"*":""));
         }
-        return String.join(" · ",tracks)+suffix;
+        return String.join(" · ",rows);
     }
     static void render(Cards.Pick p,MediaInfo web,MediaInfo file,boolean codecs,boolean original){
         Fast.Video v=p.video;
@@ -98,15 +95,15 @@ final class CardText {
         String size=String.format(Locale.ROOT,"%.2f GB",v.bytes/1e9).replace('.',',');
         long seconds=v.seconds>0?v.seconds:web.seconds;
         String time=seconds>0?((seconds+30)/60)+" min":"";
-        String rate=v.bitrate().replace('.',',');
+        String rate=v.bitrate(seconds).replace('.',',');
         if(rate.isEmpty())rate=web.rate;
-        List<String> subs=file!=null?languagesForSubs(file,web):web.subs;
+        List<String> subs=file!=null&&(file.embedded||!file.subs.isEmpty())?languagesForSubs(file,web):web.subs;
         boolean guess=file==null&&subs.isEmpty()&&!web.hasSubs&&!p.hint.subs.isEmpty();
         if(guess)subs=p.hint.subs;
-        String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?" (názov)":""):
-            file==null&&web.hasSubs?"Titulky áno":"";
+        String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?"*":""):
+            (file==null||!file.embedded)&&web.hasSubs?"Titulky áno":"";
         // Nuvio's Fusion rules match this segment and can place the graphics above the text.
-        p.name=row(p.last?"▶ Naposledy":"",p.episode,sound,picture.isEmpty()?"":"📺 ["+picture+"]");
+        p.name=row(p.last?"▶ Naposledy":"",p.episode,picture.isEmpty()?"":"📺 ["+picture+"]",sound);
         p.label=(titles.isEmpty()?"":titles+"\n")+row(size,rate,time,p.ext,web.fps,String.join(" / ",p.providers))
             +(original?"\n"+v.title:"");
     }

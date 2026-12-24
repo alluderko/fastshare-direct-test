@@ -74,6 +74,9 @@ final class Cards {
         Target wsTarget;String wsStem;boolean needsDuration;
         final String page,ext;
         final MediaInfo hint;
+        MediaInfo detail,index;
+        long duration(){return video.seconds>0?video.seconds:detail==null?0:detail.seconds;}
+        String copyName(){return norm(video.title.replace("+"," plus "));}
         final Set<String> providers=new LinkedHashSet<>();
         String name,label,episode="";
         int languageRank,soundRank,sourceRank;
@@ -99,6 +102,7 @@ final class Cards {
         void describe(MediaInfo web,MediaInfo file,boolean filter,boolean codecs,boolean original){
             if(web==null)web=new MediaInfo();
             boolean indexed=file!=null&&file.embedded;
+            detail=web;index=indexed?file:null;
             boolean reported=!web.audio.isEmpty();
             MediaInfo chosen=indexed?file:reported?web:hint;
             List<String> audio=chosen.audio;
@@ -123,7 +127,7 @@ final class Cards {
             }
             if(!hidden)CardText.render(this,web,indexed?file:null,codecs,original);
         }
-        double rate(){return video.seconds<=0?0:video.bytes/(double)video.seconds;}
+        double rate(){return duration()<=0?0:video.bytes/(double)duration();}
     }
     // A year or an exact runtime promotes a film above uncertain yearless matches.
     // Once verified, language wins over cosmetic differences in release naming.
@@ -181,6 +185,8 @@ final class Cards {
     static List<Pick> unique(List<Pick> ranked){
         List<Pick> selected=new ArrayList<>();
         Map<String,Pick> copies=new HashMap<>();
+        Set<String> considered=new HashSet<>();
+        List<Pick> deferred=new ArrayList<>();
         Pick uhd=null,firstWs=null,firstFast=null;
         for(Pick p:ranked){
             Fast.Video v=p.video;
@@ -189,7 +195,7 @@ final class Cards {
                 key="sha256/"+v.bytes+"/"+v.sha256;
             }else if(v.seconds>0&&p.quality>0){
                 // Metadata is only a same-provider heuristic. Keep language and edition tags.
-                key="local/"+v.provider+"/"+v.bytes+"/"+v.seconds+"/"+p.quality+"/"+p.ext+"/"+norm(v.title.replace("+"," plus "));
+                key="local/"+v.provider+"/"+v.bytes+"/"+v.seconds+"/"+p.quality+"/"+p.ext+"/"+p.copyName();
             }
             if(key!=null){
                 Pick first=copies.putIfAbsent(key,p);
@@ -201,7 +207,17 @@ final class Cards {
             if(p.video.webshare()){if(firstWs==null)firstWs=p;}
             else if(firstFast==null)firstFast=p;
             if(p.quality>=2160&&uhd==null)uhd=p;
-            if(selected.size()<12)selected.add(p);
+            if(selected.size()<12){
+                // Webshare often supplies duration only in the detail response.
+                // Keep room for distinct releases before inspecting possible repeats.
+                if(v.seconds<=0&&!considered.add(v.provider+"/"+v.bytes+"/"+p.copyName())){
+                    if(deferred.size()<12)deferred.add(p);
+                }else selected.add(p);
+            }
+        }
+        if(!deferred.isEmpty()&&selected.size()<12){
+            selected.addAll(deferred.subList(0,Math.min(deferred.size(),12-selected.size())));
+            selected.sort(ORDER);
         }
         if(uhd!=null&&selected.size()==12&&!selected.contains(uhd))selected.set(11,uhd);
         if(selected.size()==12&&firstWs!=null&&firstFast!=null){

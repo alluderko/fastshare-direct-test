@@ -211,7 +211,7 @@ final class Details {
                 if(!p.hidden)out.add(p);
             }
             out.sort(Cards.ORDER);
-            return out;
+            return Copies.group(out,codecs,original);
         }
     }
     private static void await(List<Future<?>> work,long deadline){
