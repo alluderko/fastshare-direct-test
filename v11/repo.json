@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V12.6",
-  "description": "V12.6 · Oprava zámeny filmu Lucy Shimmers na FastShare.",
+  "name": "FastShare Direct V12.7",
+  "description": "V12.7 · Prehľadnejšie ponuky, označenie režimu a návrat ovládačom.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

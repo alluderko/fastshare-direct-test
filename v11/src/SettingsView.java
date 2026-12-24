@@ -37,7 +37,7 @@ final class SettingsView {
     private final Dialog dialog;
     private final float scale;
     private final LinearLayout root, menu, detail;
-    private final TextView section, footer;
+    private final TextView path, section, footer;
     private TextView livePrimary, liveSecondary;
     private ImageView qr;
     private Dialog login;
@@ -60,26 +60,26 @@ final class SettingsView {
         scale=Math.min(metrics.widthPixels/1280f,metrics.heightPixels/720f);
         dialog=new Dialog(activity,android.R.style.Theme_Holo_NoActionBar_Fullscreen);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setOnKeyListener((d,key,event)->{
-            if(key!=KeyEvent.KEYCODE_BACK||page==Page.HOME)return false;
-            if(event.getAction()==KeyEvent.ACTION_UP)back();
-            return true;
-        });
-
         root=vertical();
         root.setBackgroundColor(BACKGROUND);
-        root.setPadding(px(55),px(43),px(55),px(27));
+        root.setPadding(px(55),px(30),px(55),px(27));
+        path=label("",19,MINT,true);
+        path.setSingleLine(true);
+        path.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(path,new LinearLayout.LayoutParams(-1,px(31)));
         LinearLayout brand=new LinearLayout(activity);
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(brand,new LinearLayout.LayoutParams(-1,px(51)));
-        TextView title=label("FastShare Direct",42,TEXT,true);
-        brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.6",17,MINT,true);
+        LinearLayout.LayoutParams header=new LinearLayout.LayoutParams(-1,px(58));
+        header.bottomMargin=px(14);
+        root.addView(brand,header);
+        section=label("",40,TEXT,true);
+        section.setSingleLine(true);
+        brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
+        TextView version=label("V12.7",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
-        section=label("",19,MUTED,false);
-        root.addView(section,new LinearLayout.LayoutParams(-1,px(42)));
+
 
         LinearLayout columns=new LinearLayout(activity);
         root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
@@ -95,6 +95,18 @@ final class SettingsView {
         footer=label("",16,MUTED,false);
         footer.setGravity(Gravity.BOTTOM);
         root.addView(footer,new LinearLayout.LayoutParams(-1,px(33)));
+        dialog.setOnKeyListener((d,key,event)->{
+            if(key==KeyEvent.KEYCODE_DPAD_RIGHT){
+                View current=menu.getFocusedChild();
+                if(current==null||current.getTag()!=Kind.SUBMENU)return false;
+                if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())current.performClick();
+                return true;
+            }
+            if(page==Page.HOME||(key!=KeyEvent.KEYCODE_BACK&&key!=KeyEvent.KEYCODE_DPAD_LEFT))return false;
+            if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())back();
+            return true;
+        });
+
         dialog.setContentView(root);
         dialog.setOnDismissListener(d->{
             Panel.ui.removeCallbacks(tick);
@@ -164,38 +176,62 @@ final class SettingsView {
         },new int[]{INK,INK,normal});
     }
 
+    private enum Kind { SUBMENU, MODE, SWITCH, ACTION, BACK, INFO }
+
     private void row(String name,String value,Runnable action){
-        row(name,value,null,action);
+        row(Kind.ACTION,name,value,false,action);
+    }
+
+    private void submenu(String name,Runnable action){
+        row(Kind.SUBMENU,name,"",false,action);
+    }
+
+    private void backRow(){
+        row(Kind.BACK,"Späť na "+(page==Page.CONFIRM?"predošlú ponuku":"hlavnú ponuku"),"",false,this::back);
+    }
+
+    private void modeRow(int index){
+        boolean active=mode()==index;
+        row(Kind.MODE,MODES[index],active?"AKTÍVNY":"",active,()->setMode(index));
     }
 
     private void switchRow(String name,boolean enabled,Runnable action){
-        row(name,enabled?"ÁNO":"NIE",enabled,action);
+        row(Kind.SWITCH,name,enabled?"ÁNO":"NIE",enabled,action);
     }
 
-    private void row(String name,String value,Boolean switchEnabled,Runnable action){
+    private TextView marker(String symbol,int color){
+        TextView mark=label(symbol,26,color,true);
+        mark.setTextColor(rowText(color));
+        mark.setDuplicateParentStateEnabled(true);
+        mark.setGravity(Gravity.CENTER_VERTICAL);
+        return mark;
+    }
+
+    private void row(Kind kind,String name,String value,boolean enabled,Runnable action){
         final int index=menu.getChildCount();
         LinearLayout item=new LinearLayout(activity);
         item.setId(View.generateViewId());
         item.setGravity(Gravity.CENTER_VERTICAL);
         item.setPadding(px(14),0,px(14),0);
         item.setFocusable(true);
-        item.setClickable(true);
-        item.setContentDescription(value.isEmpty()?name:name+", "+value);
+        item.setTag(kind);
+        String description=kind==Kind.SUBMENU?name+", podponuka":value.isEmpty()?name:name+", "+value;
+        item.setContentDescription(description);
         item.setBackground(rowBackground());
-        TextView cursor=label("›",27,TEXT,true);
-        cursor.setTextColor(rowText(MUTED));
-        cursor.setDuplicateParentStateEnabled(true);
-        item.addView(cursor,new LinearLayout.LayoutParams(px(23),-2));
+        if(kind==Kind.BACK)item.addView(marker("←",MINT),new LinearLayout.LayoutParams(px(37),-2));
+        if(kind==Kind.MODE)item.addView(marker(enabled?"●":"○",enabled?MINT:MUTED),new LinearLayout.LayoutParams(px(34),-2));
         TextView title=label(name,21,TEXT,true);
         title.setTextColor(rowText(TEXT));
         title.setDuplicateParentStateEnabled(true);
         title.setSingleLine(true);
         item.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        if(switchEnabled!=null){
-            TextView track=label(switchEnabled?"●":"○",18,switchEnabled?INK:MUTED,true);
-            track.setGravity(Gravity.CENTER_VERTICAL|(switchEnabled?Gravity.RIGHT:Gravity.LEFT));
+        if(kind==Kind.SUBMENU){
+            item.addView(marker("›",MINT),new LinearLayout.LayoutParams(px(20),-2));
+        }else if(kind==Kind.SWITCH){
+            TextView track=label(enabled?"●":"○",18,enabled?INK:MUTED,true);
+            track.setGravity(Gravity.CENTER_VERTICAL|(enabled?Gravity.RIGHT:Gravity.LEFT));
             track.setPadding(px(5),0,px(5),0);
-            track.setBackground(shape(switchEnabled?MINT:BACKGROUND,switchEnabled?INK:BORDER,15,2));
+            track.setBackground(shape(enabled?MINT:BACKGROUND,enabled?INK:BORDER,15,2));
             item.addView(track,new LinearLayout.LayoutParams(px(47),px(26)));
         }else if(!value.isEmpty()){
             TextView status=label(value,15,MINT,true);
@@ -210,7 +246,7 @@ final class SettingsView {
         item.setOnFocusChangeListener((view,focused)->{
             if(focused){selected=index;context();}
         });
-        item.setOnClickListener(v->action.run());
+        if(action!=null)item.setOnClickListener(v->action.run());
     }
 
     private void navigate(Page target,int focus){
@@ -218,23 +254,28 @@ final class SettingsView {
         selected=focus;
         accountSaved=vault.saved();wsSaved=ws.saved();
         menu.removeAllViews();
+        String trail="FastShare Direct";
+        if(target!=Page.HOME)trail+="   /   Nastavenia";
+        if(target==Page.CONFIRM){
+            if(previous==Page.DISPLAY)trail+="   /   Stopy a zobrazenie";
+            if(previous==Page.MOBILE)trail+="   /   Prehrávanie z mobilu";
+        }
+        path.setText(trail);
         switch(target){
             case HOME:
                 section.setText("Nastavenia pre TV");
-                row("Prehrať z mobilu","",()->{startMobile();navigate(Page.MOBILE,0);});
+                submenu("Prehrať z mobilu",()->{startMobile();navigate(Page.MOBILE,0);});
                 switchRow("Zdroje v Nuviu",prefs.cards(),this::cards);
-                row("Stopy a zobrazenie","",()->navigate(Page.DISPLAY,mode()));
+                submenu("Stopy a zobrazenie",()->navigate(Page.DISPLAY,mode()));
                 row("Účet FastShare",vault.saved()?"ULOŽENÝ":"",()->account(vault));
                 row("Účet Webshare",ws.saved()?"ULOŽENÝ":"",()->account(ws));
                 row("Skúsiť ukážku","",()->Panel.launch(activity,vault,dialog,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
-                row("Diagnostika","",()->context());
+                row(Kind.INFO,"Diagnostika","INFO",false,null);
                 row("Zavrieť nastavenia","",dialog::dismiss);
                 break;
             case DISPLAY:
                 section.setText("Stopy a zobrazenie");
-                row("Rýchlo",modeState(0),()->setMode(0));
-                row("Detail súboru",modeState(1),()->setMode(1));
-                row("Overenie stôp",modeState(2),()->setMode(2));
+                for(int i=0;i<MODES.length;i++)modeRow(i);
                 switchRow("Zvukové kodeky",prefs.audioCodecs(),()->{
                     prefs.cardDisplay(!prefs.audioCodecs(),prefs.filename());
                     navigate(Page.DISPLAY,3);
@@ -250,17 +291,17 @@ final class SettingsView {
                 row("Vymazať históriu","",()->confirm("Vymazať históriu?",
                     "Vymažú sa označenia naposledy prehrávaných zdrojov na tomto zariadení.",
                     "Vymazať",()->{prefs.clearRecent();Toast.makeText(activity,"História je vymazaná.",Toast.LENGTH_SHORT).show();}));
-                row("Späť","",this::back);
+                backRow();
                 break;
             case MOBILE:
                 section.setText("Prehrávanie z mobilu");
                 row("Prehrať výber z mobilu","",this::play);
                 row("Obnoviť QR kód","",()->{renewMobile();context();});
-                row("Späť","",this::back);
+                backRow();
                 break;
             case CONFIRM:
                 section.setText("Potvrdenie");
-                row("Späť","",this::back);
+                backRow();
                 row(confirmAction,"",()->finishConfirmation(confirmed));
                 if(alternate!=null)row(alternateAction,"",()->finishConfirmation(alternate));
                 break;
@@ -287,8 +328,18 @@ final class SettingsView {
         livePrimary=null;
         liveSecondary=null;
         qr=null;
-        footer.setText(page==Page.HOME?"↑ ↓  Pohyb     •     OK  Otvoriť     •     Späť  Zavrieť":
-            "↑ ↓  Pohyb     •     OK  Vybrať     •     Späť  Predchádzajúca ponuka");
+        Kind kind=(Kind)menu.getChildAt(selected).getTag();
+        String hint;
+        switch(kind){
+            case SUBMENU: hint="OK alebo →  Otvoriť";break;
+            case MODE: hint=selected==mode()?"Aktívny režim":"OK  Vybrať režim";break;
+            case SWITCH: hint="OK  Prepnúť";break;
+            case BACK: hint="OK  Vrátiť sa";break;
+            case INFO: hint="Stav vidíš vpravo";break;
+            default: hint=page==Page.CONFIRM?"OK  Potvrdiť":"OK  Vykonať";
+        }
+        footer.setText("↑ ↓  Pohyb     •     "+hint+"     •     "+
+            (page==Page.HOME?"Späť  Zavrieť":"← alebo Späť  Predchádzajúca ponuka"));
         switch(page){
             case DISPLAY: preview();break;
             case MOBILE: mobile();break;
@@ -553,7 +604,7 @@ final class SettingsView {
     }
 
     private int mode(){return Math.max(0,Math.min(2,prefs.metadata()));}
-    private String modeState(int index){return mode()==index?"AKTÍVNY":"";}
+
 
     private void setMode(int index){
         if(index!=2){
