@@ -70,7 +70,8 @@ final class Cards {
     }
     static final class Pick {
         final Fast.Video video;
-        final int quality,base;
+        int quality; final int base;
+        Target wsTarget;String wsStem;boolean needsDuration;
         final String page,ext;
         final MediaInfo hint;
         final Set<String> providers=new LinkedHashSet<>();
@@ -85,7 +86,7 @@ final class Cards {
             if(hint.hdr.equals("HDR10")&&MediaInfo.dynamicRange(v.title.toLowerCase(Locale.ROOT)).equals("HDR10+"))
                 hint.hdr="HDR10+";
             String id=v.url.substring(v.url.lastIndexOf('=')+1);
-            page=slug.matches("[a-zA-Z0-9._-]{1,290}")&&!slug.startsWith(".")?
+            page=v.webshare()?"ws:"+v.url:slug.matches("[a-zA-Z0-9._-]{1,290}")&&!slug.startsWith(".")?
                 "https://fastshare.cloud/"+id+"/"+slug:"";
             // Only the language hints affect ranking before the final metadata pass.
             rankLanguage(hint.audio);
@@ -128,6 +129,7 @@ final class Cards {
     // Once verified, language wins over cosmetic differences in release naming.
     static final Comparator<Pick> ORDER=Comparator
         .comparingInt((Pick p)->p.last?1:0)
+        .thenComparingInt(p->p.needsDuration?0:1)
         .thenComparingInt(p->p.episode.isEmpty()&&p.base<55?0:1)
         .thenComparingInt(p->p.languageRank)
         .thenComparingInt(p->p.quality)
@@ -154,25 +156,32 @@ final class Cards {
         return select(target,Collections.singletonList(raw));
     }
     static List<Pick> select(Target target,List<String> pages)throws Exception{
+        return select(target,pages,Collections.emptyList());
+    }
+    static List<Pick> select(Target target,List<String> pages,List<String> wsPages)throws Exception{
         List<Pick> result=new ArrayList<>();
         Set<String> seen=new HashSet<>();
+        collectPages(target,pages,result,seen,false);
+        collectPages(target,wsPages,result,seen,true);
+        if(target.episode>=0)episodeLengths(result);
+        result.sort(ORDER);
+        return unique(result);
+    }
+    static void collectPages(Target target,List<String> pages,List<Pick> result,Set<String> seen,boolean ws){
         for(String raw:pages){
             JSONObject s;
             try{s=new JSONObject(raw).getJSONObject("search");}catch(JSONException malformed){continue;}
             JSONArray files=s.optJSONArray("file");
             if(files==null){files=new JSONArray();if(s.optJSONObject("file")!=null)files.put(s.optJSONObject("file"));}
-            collect(target,files,result,seen);
+            collect(target,files,result,seen,ws);
         }
-        if(target.episode>=0)episodeLengths(result);
-        result.sort(ORDER);
-        return unique(result);
     }
 
     // Input is ranked, so playback always uses the first (including last-played) copy.
     static List<Pick> unique(List<Pick> ranked){
         List<Pick> selected=new ArrayList<>();
         Map<String,Pick> copies=new HashMap<>();
-        Pick uhd=null;
+        Pick uhd=null,firstWs=null,firstFast=null;
         for(Pick p:ranked){
             Fast.Video v=p.video;
             String key=null;
@@ -189,26 +198,38 @@ final class Cards {
                     continue;
                 }
             }
+            if(p.video.webshare()){if(firstWs==null)firstWs=p;}
+            else if(firstFast==null)firstFast=p;
             if(p.quality>=2160&&uhd==null)uhd=p;
             if(selected.size()<12)selected.add(p);
         }
         if(uhd!=null&&selected.size()==12&&!selected.contains(uhd))selected.set(11,uhd);
+        if(selected.size()==12&&firstWs!=null&&firstFast!=null){
+            Pick missing=!selected.contains(firstWs)?firstWs:!selected.contains(firstFast)?firstFast:null;
+            if(missing!=null){
+                selected.set(selected.get(11)==uhd?10:11,missing);
+                selected.sort(ORDER);
+            }
+        }
         return selected;
     }
-    static void collect(Target target,JSONArray files,List<Pick> result,Set<String> seen){
+    static void collect(Target target,JSONArray files,List<Pick> result,Set<String> seen,boolean ws){
         for(int i=0;i<files.length();i++){
             JSONObject f=files.optJSONObject(i);if(f==null)continue;
             String name=f.optString("filename","").replaceAll("[\\p{Cntrl}\\p{Cf}]"," ").trim();
             String url=f.optString("download_url","");
-            if(name.length()>300||!VIDEO.matcher(name).matches()||!Fast.allowed(url))continue;
+            if(name.length()>300||!VIDEO.matcher(name).matches()||(ws?!Webshare.id(url):!Fast.allowed(url)))continue;
 
             JSONObject data=f.optJSONObject("data"),dur=f.optJSONObject("duration");
             long bytes=data==null?0:data.optLong("value",0),seconds=dur==null?0:dur.optLong("value",0);
             if(bytes<=0||bytes>1000000000000L)continue;
-            String id=url.substring(url.lastIndexOf('=')+1);
+            String id=ws?"ws:"+url:url.substring(url.lastIndexOf('=')+1);
             if(seen.contains(id)||seconds<0||seconds>604800)continue;
             String stem=norm(name.substring(0,name.lastIndexOf('.')));
             Match match=Match.identify(target,stem,seconds);
+            // A yearless film can only be offered after file_info confirms its runtime.
+            boolean needsDuration=match==null&&ws&&seconds==0&&target.episode<0&&target.minutes>0;
+            if(needsDuration)match=Match.identify(target,stem,60L*target.minutes);
             if(match==null)continue;
             String res=f.optString("resolution","").replace("coded_","");
             Matcher m=RES.matcher(res);
@@ -219,7 +240,8 @@ final class Cards {
                 else if(width>=1880&&height>=750&&height<=1080)height=1080;
                 else if(width>=1260&&height>=500&&height<=720)height=720;
             }
-            Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds,"FastShare",f.optString("sha256","")),height,match.points,f.optString("url",""),match.rest);
+            Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds,ws?Webshare.NAME:"FastShare",f.optString("sha256","")),height,needsDuration?0:match.points,f.optString("url",""),match.rest);
+            if(ws){pick.wsTarget=target;pick.wsStem=stem;pick.needsDuration=needsDuration;}
             if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
             pick.last=!target.recent.isEmpty()&&target.recent.equals(Recent.file(pick.video));
             seen.add(id);result.add(pick);

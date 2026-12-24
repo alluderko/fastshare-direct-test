@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V12.4",
-  "description": "V12.4 · Nastavenia pre TV so živým náhľadom, označenie zdroja a zlučovanie kópií.",
+  "name": "FastShare Direct V12.5",
+  "description": "V12.5 · Webshare a FastShare v spoločnom vyhľadávaní, samostatné účty na TV.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

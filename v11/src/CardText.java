@@ -46,6 +46,15 @@ final class CardText {
         return match;
     }
     static String audio(MediaInfo file,MediaInfo web,MediaInfo hint,boolean showCodecs){
+        if(file==null&&!web.audio.isEmpty()&&web.layouts.size()==web.audio.size()&&web.codecs.size()==web.audio.size()){
+            List<String> rows=new ArrayList<>();
+            for(int i=0;i<web.audio.size();i++){
+                String code=web.audio.get(i);
+                rows.add((("?".equals(code)?"Neznámy":code)+" "+(showCodecs?web.codecs.get(i):"")+" "+web.layouts.get(i)).trim().replace("  "," "));
+            }
+            String hints=web.audio.contains("?")&&!hint.audio.isEmpty()?" · "+MediaInfo.languages(hint.audio,3)+" (názov)":"";
+            return String.join(" · ",rows)+hints;
+        }
         if(file==null){
             boolean guess=web.audio.isEmpty();
             String langs=MediaInfo.languages(guess?hint.audio:web.audio,5);
@@ -87,7 +96,8 @@ final class CardText {
         String picture=row(quality,hdr,codec);
         String sound=audio(file,web,p.hint,codecs);
         String size=String.format(Locale.ROOT,"%.2f GB",v.bytes/1e9).replace('.',',');
-        String time=v.seconds>0?((v.seconds+30)/60)+" min":"";
+        long seconds=v.seconds>0?v.seconds:web.seconds;
+        String time=seconds>0?((seconds+30)/60)+" min":"";
         String rate=v.bitrate().replace('.',',');
         if(rate.isEmpty())rate=web.rate;
         List<String> subs=file!=null?languagesForSubs(file,web):web.subs;

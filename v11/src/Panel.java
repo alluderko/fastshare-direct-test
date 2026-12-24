@@ -50,7 +50,7 @@ final class Panel {
         void clearRecent(){synchronized(Pref.class){store.edit().remove("recent").apply();}}
         Details.Access access(Vault vault){
             return new Details.Access(){
-                public int mode(){return cards()&&vault.saved()?metadata():0;}
+                public int mode(){return cards()?metadata():0;}
                 public String session()throws Exception{return vault.read();}
             };
         }
@@ -93,7 +93,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.4").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("FastShare Direct V12.5").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){
@@ -110,9 +110,9 @@ final class Panel {
             form.addView(t);
         }
         TextView info=new TextView(a);
-        info.setText("Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
+        info.setText(vault.webshare?"TV overí účet cez HTTPS na webshare.cz. Uloží iba zašifrovanú reláciu.":"Údaje odošle TV priamo na fastshare.cloud cez HTTPS. Doplnok si uloží iba zašifrovanú reláciu.");
         form.addView(info);
-        AlertDialog box=new AlertDialog.Builder(a).setTitle("FastShare · prihlásenie").setView(form)
+        AlertDialog box=new AlertDialog.Builder(a).setTitle(vault.webshare?"Webshare · prihlásenie":"FastShare · prihlásenie").setView(form)
             .setPositiveButton("Prihlásiť",null).setNegativeButton("Zrušiť",null).create();
         box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -126,13 +126,13 @@ final class Panel {
             box.getButton(-1).setEnabled(false);pass.setEnabled(false);login.setEnabled(false);
             new Thread(()->{
                 try{
-                    String token=WebLogin.signIn(user,secret,cancelled);
+                    String token=vault.webshare?Webshare.login(user,secret,cancelled):WebLogin.signIn(user,secret,cancelled);
                     if(cancelled.get()||!box.isShowing()||!parent.isShowing())return;
                     vault.save(token);
                     ui.post(()->{if(box.isShowing())box.dismiss();
                         if(active(a))Toast.makeText(a,"Relácia je uložená v TV.",Toast.LENGTH_LONG).show();});
                 }catch(Exception e){
-                    String msg=Fast.message(e);
+                    String msg=vault.webshare?"Webshare · Prihlásenie zlyhalo. Skontroluj účet a pripojenie.":Fast.message(e);
                     ui.post(()->{if(!box.isShowing())return;info.setText(msg);box.getButton(-1).setEnabled(true);
                         pass.setEnabled(true);login.setEnabled(true);pass.requestFocus();});
                 }

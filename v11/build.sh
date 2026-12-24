@@ -25,7 +25,7 @@ class Page {
  }
 }''')
 PY
-java com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options -encoding UTF-8 -cp "$CP:$B/abi" -d "$B/classes" third-party/qr/*.java src/*.java "$B/Page.java"
+java com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options -encoding UTF-8 -cp "$CP:$B/abi" -d "$B/classes" third-party/qr/*.java third-party/codec/*.java src/*.java "$B/Page.java"
 java -cp "$D/kotlin.jar:$D/compiler/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 1.8 -Xno-param-assertions -Xno-call-assertions -classpath "$CP:$B/abi:$B/classes" -d "$B/classes" src/FastShare.kt
 (cd "$B/classes" && zip -q -r ../src.jar . -i '*.class')
 java -cp "$D/r8.jar" com.android.tools.r8.D8 --min-api 26 --release --lib "$D/android28.jar" --classpath "$D/kotlin.jar" --classpath "$B/abi" "${M3[@]}" --output "$B/dex" "$B/src.jar"

@@ -8,6 +8,7 @@ final class MediaInfo {
     final List<String> audio=new ArrayList<>(), subs=new ArrayList<>();
     final List<String> codecs=new ArrayList<>(), layouts=new ArrayList<>();
     String video="",hdr="",sound="",layout="",fps="",rate="";
+    int seconds,height; boolean unavailable;
     boolean embedded,hasSubs,fromTitle;
     static String plain(String s){
         return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.ROOT);

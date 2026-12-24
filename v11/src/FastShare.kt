@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "FastShare Direct V12.4"
+    override fun getName() = "FastShare Direct V12.5"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?, id: Int, started: Long): Any? {
@@ -40,7 +40,7 @@ class Probe(private val context: Context) : TmdbProvider() {
     @Suppress("UNCHECKED_CAST")
     override fun load(url: String?, c: Continuation<*>?): Any? {
         if (url == null || c == null || !url.matches(Regex("https://www\\.themoviedb\\.org/(movie|tv)/[0-9]{1,10}"))) return null
-        if (!Panel.Pref(context).cards() || !Vault(context).saved()) return null
+        if (!Panel.Pref(context).cards() || (!Vault(context).saved() && !Vault(context,true).saved())) return null
         Panel.Pref(context).report("C1 · načítanie titulu z TMDB")
         val id = url.substringAfterLast("/").toIntOrNull() ?: return null
         Lookup.live.warm(id, url.contains("/tv/"))
@@ -65,13 +65,14 @@ class Probe(private val context: Context) : TmdbProvider() {
         }
         val prefs = Panel.Pref(context)
         val vault = Vault(context)
-        if (link == null || !prefs.cards() || !vault.saved()) return false
+        val ws = Vault(context,true)
+        if (link == null || !prefs.cards() || (!vault.saved() && !ws.saved())) return false
         var count = 0
         val start = System.nanoTime()
         var searchMs = 0L
         var titleTime = ""
         try {
-            prefs.report("C4 · vyhľadávanie na FastShare")
+            prefs.report("C4 · vyhľadávanie zdrojov")
             val t = Cards.Target(data)
             if (t.titleMs >= 0) titleTime = "titul ${t.titleMs} ms · "
             val key = Recent.key(t)
@@ -79,20 +80,29 @@ class Probe(private val context: Context) : TmdbProvider() {
             val access = prefs.access(vault)
             val filter = prefs.filter()
             val batch = Details.Batch(access)
-            var picks = Lookup.live.find(t) { early -> batch.startPages(early) }
+            var picks = Lookup.live.find(t, vault.saved(), ws.saved()) { early -> batch.startPages(early) }
             searchMs = (System.nanoTime() - start) / 1000000L
             if (picks.isNotEmpty() && prefs.cards()) {
                 prefs.report("C6 · ${titleTime}hľadanie $searchMs ms · načítavam stopy")
                 picks = batch.finish(picks, filter, prefs.audioCodecs(), prefs.filename())
             }
             if (picks.isEmpty()) prefs.report("C5 · ${titleTime}hľadanie $searchMs ms · bez zdrojov")
-            if (picks.isEmpty() || !prefs.cards() || !vault.saved()) return false
+            if (picks.isEmpty() || !prefs.cards() || (!vault.saved() && !ws.saved())) return false
             prefs.report("C6 · príprava zdrojov")
             val bridge = Bridge.obtain { file ->
-                if (!prefs.cards() || !vault.saved()) throw java.io.IOException()
-                Reader(file, vault.read())
+                if (!prefs.cards() || (!vault.saved() && !ws.saved())) throw java.io.IOException()
+                if (file.webshare()) {
+                    try {
+                        Reader(file.playback(ws.read()), null)
+                    } catch (e: Exception) {
+                        prefs.report("Webshare · odkaz sa nepodarilo získať. Skontroluj reláciu a dostupnosť súboru.")
+                        throw java.io.IOException()
+                    }
+                } else Reader(file, vault.read())
             }
             for (p in picks) {
+                val account = if (p.video.webshare()) ws else vault
+                if (!account.saved()) continue
                 val item = Recent.file(p.video)
                 val local = bridge.add(p.video) { prefs.played(key, item) }
                 val entry = ExtractorLink(p.name, p.label, local, "", p.quality,

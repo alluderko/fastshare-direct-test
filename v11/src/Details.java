@@ -44,6 +44,7 @@ final class Details {
         return code;
     }
     static MediaInfo publicPage(Cards.Pick p,long until)throws Exception{
+        if(p.video.webshare())return Webshare.detail(p.video);
         if(p.page.isEmpty())return null;
         HttpsURLConnection c=connect(new URL(p.page),until);
         try{
@@ -164,7 +165,7 @@ final class Details {
                 ordered.sort(Comparator.comparing(p->!p.last));
                 int index=0;
                 for(Cards.Pick p:ordered){
-                    boolean probe=mode==2&&probed.size()<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V");
+                    boolean probe=!p.video.webshare()&&mode==2&&probed.size()<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V");
                     (index++<4||p.last||probe?priority:secondary).add(p);
                     if(probe){
                         probed.add(p);
@@ -199,7 +200,14 @@ final class Details {
             }
             List<Cards.Pick> out=new ArrayList<>();
             for(Cards.Pick p:picks){
-                p.describe(mode>0?known(p,false):null,mode==2?known(p,true):null,filter,codecs,original);
+                MediaInfo web=mode>0?known(p,false):null;
+                if(p.needsDuration&&(web==null||web.seconds<=0))continue;
+                if(web!=null&&p.video.webshare()){
+                    if(web.unavailable||web.seconds>0&&p.wsTarget!=null&&Match.identify(p.wsTarget,p.wsStem,web.seconds)==null)continue;
+                    p.needsDuration=false;
+                    if(web.height>0)p.quality=web.height;
+                }
+                p.describe(web,mode==2?known(p,true):null,filter,codecs,original);
                 if(!p.hidden)out.add(p);
             }
             out.sort(Cards.ORDER);

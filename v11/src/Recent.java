@@ -1,12 +1,13 @@
 package sk.fsd.v11;
 
-// Only stable numeric identifiers. Neither temporary URLs nor filenames belong here.
+// Only stable provider identifiers. Neither temporary URLs nor filenames belong here.
 final class Recent {
     static String key(Cards.Target t){
         if(t.id<=0)return "";
         return t.episode<0?"m"+t.id:"s"+t.id+"/"+t.season+"/"+t.episode;
     }
     static String file(Fast.Video v){
+        if(v.webshare())return "ws/"+v.url+"/"+v.bytes;
         String id=v.url.substring(v.url.lastIndexOf('=')+1);
         return id.matches("[0-9]+")?id+"/"+v.bytes:"";
     }

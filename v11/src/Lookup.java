@@ -8,6 +8,7 @@ import static java.util.concurrent.TimeUnit.*;
 final class Lookup {
     interface Source {
         String search(String q)throws Exception;
+        default String webshare(String q)throws Exception{return Webshare.search(q);}
         List<String> titles(String path,String lang)throws Exception;
     }
     static final Lookup live=new Lookup(new Source(){
@@ -21,7 +22,7 @@ final class Lookup {
     }
     final Source source;
     private volatile long generation;
-    final ThreadPoolExecutor fs=pool(4),meta=pool(3);
+    final ThreadPoolExecutor fs=pool(4),ws=pool(3),meta=pool(3);
     Lookup(Source source){this.source=source;}
     private final class Job<T> extends FutureTask<T>{
         volatile long until=Long.MAX_VALUE;
@@ -48,14 +49,14 @@ final class Lookup {
         Job<T> job=new Job<>(read,page);
         if(map.size()>=(page?14:128))map.remove(map.keySet().iterator().next());
         map.put(key,job);
-        try{(page?fs:meta).execute(job);}catch(RejectedExecutionException e){job.cancel(false);}
+        try{(page?(key.startsWith("ws:")?ws:fs):meta).execute(job);}catch(RejectedExecutionException e){job.cancel(false);}
         return job;
     }
     synchronized void clear(){
         generation++;
         for(Job<?> j:pages.values())j.cancel(true);
         for(Job<?> j:names.values())j.cancel(true);
-        pages.clear();names.clear();fs.purge();meta.purge();Titles.clear();
+        pages.clear();names.clear();fs.purge();ws.purge();meta.purge();Titles.clear();
     }
     private Job<List<String>> titles(String path,String lang){
         return cached(names,path+"?"+lang,()->source.titles(path,lang),false);
@@ -65,19 +66,29 @@ final class Lookup {
         String path=(show?"/tv/":"/movie/")+id;
         titles(path,"sk-SK");titles(path,"cs-CZ");
     }
-    private void add(Map<String,Job<String>> work,String q){
+    private final class Work extends LinkedHashMap<String,Job<String>> {
+        final boolean fast,web;
+        final Set<String> terms=new HashSet<>();
+        final Set<Job<String>> webJobs=new HashSet<>();
+        Work(boolean fast,boolean web){this.fast=fast;this.web=web;}
+    }
+    private void add(Work work,String q){
         // The Kodi endpoint may return an empty page for accented queries.
         // Fold the search term only, keep the original spelling on cards.
         String term=Cards.MARKS.matcher(java.text.Normalizer.normalize(q,java.text.Normalizer.Form.NFD)).replaceAll("");
         String key=Cards.norm(term);
-        if(!key.isEmpty()&&!work.containsKey(key)&&work.size()<4)
-            work.put(key,cached(pages,key,()->source.search(term),true));
+        if(key.isEmpty()||work.terms.size()>=4||!work.terms.add(key))return;
+        if(work.fast)work.put(key,cached(pages,key,()->source.search(term),true));
+        if(work.web){
+            Job<String> job=cached(pages,"ws:"+key,()->source.webshare(term),true);
+            work.put("ws:"+key,job);work.webJobs.add(job);
+        }
     }
     // A slow title page must not delay a usable list. Continue only the
     // outstanding public queries, never playback or paid header checks.
     private void finishLater(Cards.Target t,List<Job<List<String>>> pending,Job<List<String>> episode,
-                             Map<String,Job<String>> work,long version){
-        if(pending.isEmpty()||work.size()>=4)return;
+                             Work work,long version){
+        if(pending.isEmpty()||work.terms.size()>=4)return;
         List<Job<List<String>>> titles=new ArrayList<>(pending);
         titles.remove(episode);
         if(titles.isEmpty())return;
@@ -104,11 +115,14 @@ final class Lookup {
         return find(t,null);
     }
     List<Cards.Pick> find(Cards.Target t,java.util.function.Consumer<List<Cards.Pick>> early)throws Exception{
+        return find(t,true,false,early);
+    }
+    List<Cards.Pick> find(Cards.Target t,boolean fast,boolean web,java.util.function.Consumer<List<Cards.Pick>> early)throws Exception{
         long version=generation;
         long start=System.nanoTime(),limit=start+SECONDS.toNanos(9);
         boolean show=t.episode>=0;
         String path=(show?"/tv/":"/movie/")+t.id;
-        Map<String,Job<String>> work=new LinkedHashMap<>();
+        Work work=new Work(fast,web);
         add(work,t.query());
         List<Job<List<String>>> translations=new ArrayList<>();
         Job<List<String>> episodeJob=null;
@@ -122,7 +136,7 @@ final class Lookup {
         }
         long cutoff=limit;
         Set<Job<String>> read=new HashSet<>();
-        List<String> raw=new ArrayList<>();
+        List<String> raw=new ArrayList<>(),wsRaw=new ArrayList<>();
         List<Cards.Pick> result=Collections.emptyList();
         boolean dirty=false;
         while(true){
@@ -141,20 +155,20 @@ final class Lookup {
             }
             for(String s:t.names.values())add(work,t.query(s));
             for(Job<String> job:work.values())if(job.isDone()&&read.add(job)){
-                if(job.value()!=null){raw.add(job.value());dirty=true;}
+                if(job.value()!=null){(work.webJobs.contains(job)?wsRaw:raw).add(job.value());dirty=true;}
             }
             boolean finished=translations.isEmpty()&&read.size()==work.size();
             long now=System.nanoTime();
-            if(dirty&&(finished||now>=cutoff||cutoff==limit&&!raw.isEmpty())){
-                result=Cards.select(t,raw);dirty=false;
+            if(dirty&&(finished||now>=cutoff||cutoff==limit&&(!raw.isEmpty()||!wsRaw.isEmpty()))){
+                result=Cards.select(t,raw,wsRaw);dirty=false;
                 if(!result.isEmpty()&&!finished&&now<cutoff&&early!=null){
                     early.accept(result.subList(0,Math.min(4,result.size())));
                     early=null;
                 }
-                if(!result.isEmpty())cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(result.size()>=4?400:950));
+                if(!result.isEmpty())cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(fast&&web&&(raw.isEmpty()||wsRaw.isEmpty())?1100:result.size()>=4?400:950));
             }
             if(finished||now>=cutoff){
-                if(!result.isEmpty()||!show||now>=limit||work.size()>=4||work.containsKey(t.key)){
+                if(!result.isEmpty()||!show||now>=limit||work.terms.size()>=4||work.terms.contains(t.key)){
                     finishLater(t,translations,episodeJob,work,version);
                     return result;
                 }

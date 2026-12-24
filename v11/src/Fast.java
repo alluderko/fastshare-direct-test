@@ -84,6 +84,18 @@ final class Fast {
             this.sha256=sha256!=null&&sha256.length()==64&&sha256.matches("[0-9a-fA-F]{64}")&&
                 !sha256.matches("0+")?sha256.toLowerCase(Locale.ROOT):"";
         }
+        // Reuse a signed link for seeks on this card only. Never persist it.
+        private Video resolved;
+        private long resolvedAt;
+        synchronized Video playback(String token)throws Exception{
+            if(!webshare())throw new IOException();
+            if(resolved==null||System.nanoTime()-resolvedAt>60000000000L){
+                resolved=Webshare.resolve(this,token);
+                resolvedAt=System.nanoTime();
+            }
+            return resolved;
+        }
+        boolean webshare(){return Webshare.NAME.equals(provider)&&Webshare.id(url);}
         String bitrate(){
             if(bytes<=0||seconds<=0)return "";
             return String.format(Locale.ROOT,"%.1f Mb/s",bytes*8.0/seconds/1000000.0);

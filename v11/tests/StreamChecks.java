@@ -11,10 +11,11 @@ final class StreamChecks {
     static final byte[] video=new byte[4*1024*1024+53];
     static final String SESSION="test_playback_session";
     static class Origin implements Reader.Connector {
+        String expectedUrl=URL_TEXT,cookie="FASTSHARE="+SESSION;
         int calls,closed,limit=Integer.MAX_VALUE,status=206;
         boolean html;
         public HttpsURLConnection open(URL url){
-            check(URL_TEXT.equals(url.toString()));
+            check(expectedUrl.equals(url.toString()));
             calls++;
             return new HttpsURLConnection(url){
                 boolean done;
@@ -27,7 +28,7 @@ final class StreamChecks {
                 private int start(){String s=getRequestProperty("Range");return Integer.parseInt(s.substring(6,s.length()-1));}
                 public int getResponseCode(){
                     check(!getInstanceFollowRedirects()&&!getUseCaches());
-                    check(getRequestProperty("Cookie").equals("FASTSHARE="+SESSION));return status;
+                    check(Objects.equals(getRequestProperty("Cookie"),cookie));return status;
                 }
                 public String getHeaderField(String k){
                     if(k.equals("Location"))return "https://other.invalid/"+SESSION;

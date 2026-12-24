@@ -37,7 +37,7 @@ final class Bridge implements Closeable {
     }
     String add(Fast.Video file)throws IOException{return add(file,null);}
     synchronized String add(Fast.Video file,Runnable played)throws IOException{
-        if(closed||!Fast.allowed(file.url)||file.bytes<=0||!Cards.VIDEO.matcher(file.title).matches())throw new IOException();
+        if(closed||(!Fast.allowed(file.url)&&!file.webshare())||file.bytes<=0||!Cards.VIDEO.matcher(file.title).matches())throw new IOException();
         String path="/"+Local.randomId(24)+file.title.substring(file.title.lastIndexOf('.')).toLowerCase(Locale.ROOT);
         if(files.size()>=144)files.remove(files.keySet().iterator().next());
         files.put(path,new Entry(file,played));return "http://"+host+path;

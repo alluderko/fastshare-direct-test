@@ -10,6 +10,7 @@ import java.util.regex.*;
 final class Reader implements Closeable {
     static final String DEMO="https://developer.mozilla.org/shared-assets/videos/flower.mp4";
     private final String url;
+    private final boolean ws;
     final String bitrate;
     interface Connector { HttpsURLConnection open(URL url)throws IOException; }
     private final Connector connector;
@@ -27,7 +28,11 @@ final class Reader implements Closeable {
     Reader(Fast.Video file,String token,Connector connector)throws Fast.Problem{
         this.connector=connector;
         this.bitrate=file.bitrate();
-        if(!(DEMO.equals(file.url)&&token==null)&&!(Fast.allowed(file.url)&&Fast.validSession(token)))
+        ws=Webshare.NAME.equals(file.provider);
+        if(ws){
+            try{if(token!=null||!Webshare.host(new URI(file.url)))throw new IOException();}
+            catch(Exception e){throw new Fast.Problem("Neplatná adresa Webshare.");}
+        }else if(!(DEMO.equals(file.url)&&token==null)&&!(Fast.allowed(file.url)&&Fast.validSession(token)))
             throw new Fast.Problem("Neplatná adresa alebo relácia.");
         url=file.url;session=token;
         size=file.bytes>0?file.bytes:-1;
@@ -59,7 +64,7 @@ final class Reader implements Closeable {
         URI target=new URI(url);
         for(int hops=0;hops<4;hops++){
             if(closed)throw new IOException();
-            if(session!=null?!Fast.dataHost(target):!DEMO.equals(target.toString()))
+            if(ws?!Webshare.host(target):session!=null?!Fast.dataHost(target):!DEMO.equals(target.toString()))
                 throw new Fast.Problem("P11 · Presmerovanie mimo povoleného servera. Prehrávanie zastavené.");
             conn=connector.open(target.toURL());
             conn.setInstanceFollowRedirects(false);conn.setUseCaches(false);

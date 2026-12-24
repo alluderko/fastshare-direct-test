@@ -26,13 +26,14 @@ final class SettingsView {
     private static final int BACKGROUND=0xff0a111c, PANEL=0xff131e2d, ROW=0xff192639,
         BORDER=0xff2e4056, TEXT=0xfff0f5ff, MUTED=0xffb4c5db, MINT=0xff73f2c2,
         INK=0xff052219;
-    private static final String[] MODES={"Rýchlo","Detail FastShare","Overenie stôp"};
+    private static final String[] MODES={"Rýchlo","Detail súboru","Overenie stôp"};
     private static final String SAMPLE="Ukazka.S02E04.2160p.HDR10.HEVC.SK.CZ.EN.mkv";
     private enum Page { HOME, DISPLAY, MOBILE, CONFIRM }
 
     private final Activity activity;
     private final Panel.Pref prefs;
-    private final Vault vault;
+    private final Vault vault,ws;
+    private boolean wsSaved;
     private final Dialog dialog;
     private final float scale;
     private final LinearLayout root, menu, detail;
@@ -53,7 +54,7 @@ final class SettingsView {
     SettingsView(Activity activity,Panel.Pref prefs,Vault vault){
         this.activity=activity;
         this.prefs=prefs;
-        this.vault=vault;
+        this.vault=vault;ws=new Vault(activity,true);
         android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();
         activity.getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
         scale=Math.min(metrics.widthPixels/1280f,metrics.heightPixels/720f);
@@ -73,7 +74,7 @@ final class SettingsView {
         root.addView(brand,new LinearLayout.LayoutParams(-1,px(51)));
         TextView title=label("FastShare Direct",42,TEXT,true);
         brand.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.4",17,MINT,true);
+        TextView version=label("V12.5",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
@@ -110,7 +111,7 @@ final class SettingsView {
         window.setLayout(-1,-1);
         window.getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        navigate(Page.HOME,vault.saved()?(prefs.cards()?2:1):3);
+        navigate(Page.HOME,(vault.saved()||ws.saved())?(prefs.cards()?2:1):3);
         tick.run();
         return dialog;
     }
@@ -215,7 +216,7 @@ final class SettingsView {
     private void navigate(Page target,int focus){
         page=target;
         selected=focus;
-        accountSaved=vault.saved();
+        accountSaved=vault.saved();wsSaved=ws.saved();
         menu.removeAllViews();
         switch(target){
             case HOME:
@@ -223,7 +224,8 @@ final class SettingsView {
                 row("Prehrať z mobilu","",()->{startMobile();navigate(Page.MOBILE,0);});
                 switchRow("Zdroje v Nuviu",prefs.cards(),this::cards);
                 row("Stopy a zobrazenie","",()->navigate(Page.DISPLAY,mode()));
-                row("Účet FastShare",vault.saved()?"ULOŽENÝ":"",this::account);
+                row("Účet FastShare",vault.saved()?"ULOŽENÝ":"",()->account(vault));
+                row("Účet Webshare",ws.saved()?"ULOŽENÝ":"",()->account(ws));
                 row("Skúsiť ukážku","",()->Panel.launch(activity,vault,dialog,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
                 row("Diagnostika","",()->context());
                 row("Zavrieť nastavenia","",dialog::dismiss);
@@ -231,7 +233,7 @@ final class SettingsView {
             case DISPLAY:
                 section.setText("Stopy a zobrazenie");
                 row("Rýchlo",modeState(0),()->setMode(0));
-                row("Detail FastShare",modeState(1),()->setMode(1));
+                row("Detail súboru",modeState(1),()->setMode(1));
                 row("Overenie stôp",modeState(2),()->setMode(2));
                 switchRow("Zvukové kodeky",prefs.audioCodecs(),()->{
                     prefs.cardDisplay(!prefs.audioCodecs(),prefs.filename());
@@ -246,7 +248,7 @@ final class SettingsView {
                     navigate(Page.DISPLAY,5);
                 });
                 row("Vymazať históriu","",()->confirm("Vymazať históriu?",
-                    "Vymažú sa označenia naposledy prehrávaných zdrojov z FastShare na tomto zariadení.",
+                    "Vymažú sa označenia naposledy prehrávaných zdrojov na tomto zariadení.",
                     "Vymazať",()->{prefs.clearRecent();Toast.makeText(activity,"História je vymazaná.",Toast.LENGTH_SHORT).show();}));
                 row("Späť","",this::back);
                 break;
@@ -327,8 +329,8 @@ final class SettingsView {
                 livePrimary=statusLine(MINT);
                 break;
             case 1:
-                heading("NUVIO","Zdroje FastShare");
-                paragraph("Po zapnutí sa zdroje z FastShare zobrazia pri tituloch v Nuviu.");
+                heading("NUVIO","Zdroje v Nuviu");
+                paragraph("Po zapnutí sa zdroje z pripojených účtov zobrazia pri tituloch v Nuviu.");
                 livePrimary=statusLine(MINT);
                 liveSecondary=statusLine(MUTED);
                 break;
@@ -341,10 +343,15 @@ final class SettingsView {
                 livePrimary=statusLine(MINT);
                 break;
             case 4:
+                heading("ÚČET","Webshare");
+                paragraph(ws.saved()?"Stlačením OK môžeš odpojiť Webshare.":"Prihlás sa priamo na TV a zapni Zdroje v Nuviu. Prehrávanie závisí od oprávnení účtu Webshare.");
+                livePrimary=statusLine(MINT);
+                break;
+            case 5:
                 heading("UKÁŽKOVÉ VIDEO","Vyskúšaj prehrávanie");
                 paragraph("Krátka ukážka sa prehrá v ExoPlayeri bez účtu FastShare.");
                 break;
-            case 5:
+            case 6:
                 heading("DIAGNOSTIKA","Posledný stav");
                 paragraph("Stav vyhľadávania v Nuviu a namerané časy.");
                 livePrimary=statusLine(MINT);
@@ -423,7 +430,7 @@ final class SettingsView {
         String description;
         if(page==Page.HOME||selected<3){
             description=previewMode==0?"Označenie jazyka vychádza z názvu súboru. Kodeky zvuku sa v tomto režime nenačítavajú.":
-                previewMode==1?"Jazyky a technické údaje pochádzajú z verejného detailu FastShare.":
+                previewMode==1?"Jazyky a technické údaje pochádzajú z verejného detailu súboru.":
                 "TV číta hlavičky až štyroch súborov pri novom hľadaní. FastShare môže účtovať kredit.";
         }else if(selected==3){
             description="Kodeky sa zobrazia pri zdroji, ak sú dostupné. Zmena sa prejaví v ukážke aj vo výsledkoch.";
@@ -481,7 +488,7 @@ final class SettingsView {
             return;
         }
         if(page!=Page.HOME)return;
-        if(accountSaved!=vault.saved()){
+        if(accountSaved!=vault.saved()||wsSaved!=ws.saved()){
             navigate(Page.HOME,selected);
             return;
         }
@@ -491,13 +498,16 @@ final class SettingsView {
                 break;
             case 1:
                 livePrimary.setText(prefs.cards()?"Zdroje sú zapnuté":"Zdroje sú vypnuté");
-                liveSecondary.setText(prefs.cards()?prefs.report():"Pre zapnutie je potrebný účet FastShare.");
+                liveSecondary.setText(prefs.cards()?prefs.report():"Stačí účet FastShare alebo Webshare.");
                 break;
             case 3:
                 livePrimary.setText(vault.saved()?"Relácia je uložená v TV":"Relácia zatiaľ nie je uložená");
                 break;
-            case 5:
-                livePrimary.setText("Box "+prefs.marker()+"   ·   "+(vault.saved()?"Relácia uložená":"Bez relácie"));
+            case 4:
+                livePrimary.setText(ws.saved()?"Webshare je pripojený":"Webshare zatiaľ nie je pripojený");
+                break;
+            case 6:
+                livePrimary.setText("FastShare "+(vault.saved()?"✓":"–")+"   ·   Webshare "+(ws.saved()?"✓":"–"));
                 liveSecondary.setText(prefs.cards()?prefs.report():"Zdroje v Nuviu sú vypnuté.");
                 break;
             default:
@@ -561,13 +571,14 @@ final class SettingsView {
     private void cards(){
         if(prefs.cards()){
             confirm("Vypnúť zdroje v Nuviu?",
-                "Vypnutie vymaže históriu zdrojov na tejto TV a obnoví režim Detail FastShare.",
+                "Vypnutie vymaže históriu zdrojov na tejto TV a obnoví režim Detail súboru.",
                 "Vypnúť zdroje",()->{prefs.cards(false);navigate(Page.HOME,1);});
-        }else if(!vault.saved()){
-            signIn();
+        }else if(!vault.saved()&&!ws.saved()){
+            navigate(Page.HOME,3);
+            Toast.makeText(activity,"Vyber účet FastShare alebo Webshare.",Toast.LENGTH_LONG).show();
         }else{
             confirm("Zapnúť zdroje v Nuviu?",
-                "TV načíta názvy titulov z TMDB a vyhľadá zdroje na FastShare. Prehrávanie aj prednačítanie môžu čerpať kredit. Zvuk si vyberieš v Nuviu.",
+                "TV načíta názvy titulov z TMDB a vyhľadá zdroje v pripojených úložiskách. Prehrávanie aj prednačítanie môžu čerpať kredit. Zvuk si vyberieš v Nuviu.",
                 "Zapnúť zdroje",()->{prefs.cards(true);navigate(Page.HOME,1);});
         }
     }
@@ -576,16 +587,17 @@ final class SettingsView {
         login=Panel.login(activity,vault,dialog);
     }
 
-    private void account(){
-        if(!vault.saved()){
-            signIn();
+    private void account(Vault account){
+        if(!account.saved()){
+            login=Panel.login(activity,account,dialog);
         }else{
             confirm("Odstrániť reláciu z TV?",
-                "Pri ďalšom prehrávaní z FastShare sa bude treba prihlásiť znova.","Odstrániť reláciu",
+                "Odpojí sa účet "+(account.webshare?"Webshare":"FastShare")+" na tejto TV.","Odstrániť reláciu",
                 ()->new Thread(()->{
                     try{
-                        prefs.cards(false);
-                        vault.forget();
+                        account.forget();
+                        if(!vault.saved()&&!ws.saved())prefs.cards(false);
+                        else {Bridge.stop();Details.clear();Lookup.live.clear();}
                         Panel.ui.post(()->{if(dialog.isShowing()&&page==Page.HOME)navigate(Page.HOME,selected);});
                     }catch(Exception e){
                         Panel.ui.post(()->Panel.error(activity,"Odstránenie sa nepodarilo."));

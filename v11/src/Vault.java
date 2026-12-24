@@ -8,16 +8,22 @@ import javax.crypto.spec.GCMParameterSpec;
 import java.util.Arrays;
 
 final class Vault {
-    private static final String ALIAS="sk.fsd.v11.fastshare";
+    private final String alias;
+    final boolean webshare;
     private final SharedPreferences prefs;
-    Vault(Context context){prefs=context.getApplicationContext().getSharedPreferences(ALIAS,Context.MODE_PRIVATE);}
+    Vault(Context context){this(context,false);}
+    Vault(Context context,boolean webshare){
+        this.webshare=webshare;
+        alias=webshare?"sk.fsd.v11.webshare":"sk.fsd.v11.fastshare";
+        prefs=context.getApplicationContext().getSharedPreferences(alias,Context.MODE_PRIVATE);
+    }
     boolean saved(){return prefs.contains("encrypted");}
-    private static SecretKey key(boolean create)throws Exception{
+    private SecretKey key(boolean create)throws Exception{
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
-        if(ks.containsAlias(ALIAS))return (SecretKey)ks.getKey(ALIAS,null);
+        if(ks.containsAlias(alias))return (SecretKey)ks.getKey(alias,null);
         if(!create)throw new KeyStoreException();
         KeyGenerator g=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
-        g.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+        g.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256).build());
         return g.generateKey();
@@ -48,7 +54,7 @@ final class Vault {
     synchronized void forget()throws Exception{
         boolean removed=prefs.edit().remove("encrypted").commit();
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
-        if(ks.containsAlias(ALIAS))ks.deleteEntry(ALIAS);
+        if(ks.containsAlias(alias))ks.deleteEntry(alias);
         if(!removed)throw new KeyStoreException();
     }
 }
