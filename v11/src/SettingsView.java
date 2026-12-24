@@ -75,7 +75,7 @@ final class SettingsView {
         section=label("",40,TEXT,true);
         section.setSingleLine(true);
         brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.7",17,MINT,true);
+        TextView version=label("V12.8",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
@@ -254,7 +254,7 @@ final class SettingsView {
         selected=focus;
         accountSaved=vault.saved();wsSaved=ws.saved();
         menu.removeAllViews();
-        String trail="FastShare Direct";
+        String trail="NuvioCine";
         if(target!=Page.HOME)trail+="   /   Nastavenia";
         if(target==Page.CONFIRM){
             if(previous==Page.DISPLAY)trail+="   /   Stopy a zobrazenie";

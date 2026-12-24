@@ -1,6 +1,6 @@
 {
-  "name": "FastShare Direct V12.7",
-  "description": "V12.7 · Prehľadnejšie ponuky, označenie režimu a návrat ovládačom.",
+  "name": "NuvioCine V12.8",
+  "description": "V12.8 · NuvioCine vyhľadáva filmy a seriály na FastShare a Webshare.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

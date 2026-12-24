@@ -1,19 +1,19 @@
 [
   {
-    "name": "FastShare Direct V12.7",
+    "name": "NuvioCine V12.8",
     "internalName": "FastShareDirectV11",
-    "version": 127,
-    "description": "V12.7 · Prehľadnejšie ponuky, označenie režimu a návrat ovládačom.",
+    "version": 128,
+    "description": "V12.8 · NuvioCine vyhľadáva filmy a seriály na FastShare a Webshare.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
-      "FastShare Direct"
+      "NuvioCine"
     ],
     "tvTypes": [
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.7.cs3",
-    "fileSize": 104705
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.8.cs3",
+    "fileSize": 104683
   }
 ]
