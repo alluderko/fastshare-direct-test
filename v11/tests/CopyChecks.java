@@ -32,7 +32,7 @@ final class CopyChecks {
         List<Pick> result=Copies.group(all,false,false);
         check(result.size()==2&&result.get(0)==c&&result.get(1)==small);
         check(c.name.equals("▶ Naposledy · 📺 [1080p · H.264] · 🇸🇰 SK 2.0 · 🇬🇧 EN 5.1"));
-        check(c.label.equals("2,23 GB · 3,1 Mb/s · 97 min · MKV · 24 fps · Webshare / FastShare"));
+        check(c.label.equals("📦 2,23 GB · ⚡ 3,1 Mb/s · ⏱ 97 min · MKV · 24 fps · Webshare / FastShare"));
         check(c.detail.layouts.get(1).equals("6 kan."));
         MediaInfo file=new MediaInfo();
         file.embedded=true;file.fromTitle=true;

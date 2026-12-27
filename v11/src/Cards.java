@@ -242,7 +242,7 @@ final class Cards {
             String id=ws?"ws:"+url:url.substring(url.lastIndexOf('=')+1);
             if(seen.contains(id)||seconds<0||seconds>604800)continue;
             String stem=norm(name.substring(0,name.lastIndexOf('.')));
-            Match match=Match.identify(target,stem,seconds);
+            Match match=Match.file(target,name,stem,seconds);
             // A yearless film can only be offered after file_info confirms its runtime.
             boolean needsDuration=match==null&&ws&&seconds==0&&target.episode<0&&target.minutes>0;
             if(needsDuration)match=Match.identify(target,stem,60L*target.minutes);
@@ -259,6 +259,7 @@ final class Cards {
             Pick pick=new Pick(new Fast.Video(name,url,bytes,seconds,ws?Webshare.NAME:"FastShare",f.optString("sha256","")),height,needsDuration?0:match.points,f.optString("url",""),match.rest);
             if(ws){pick.wsTarget=target;pick.wsStem=stem;pick.needsDuration=needsDuration;}
             if(target.episode>=0)pick.episode=String.format(Locale.ROOT,"S%02dE%02d",target.season,target.episode);
+            if(match.part>0)pick.episode+=" · "+match.part+". príbeh z 2";
             pick.last=!target.recent.isEmpty()&&target.recent.equals(Recent.file(pick.video));
             seen.add(id);result.add(pick);
         }

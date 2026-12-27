@@ -124,6 +124,10 @@ final class Lookup {
         String path=(show?"/tv/":"/movie/")+t.id;
         Work work=new Work(fast,web);
         add(work,t.query());
+        if(AnimatedBean.applies(t)){
+            add(work,"Mr Bean animovane pribehy");
+            add(work,"Mr Bean animovany");
+        }
         List<Job<List<String>>> translations=new ArrayList<>();
         Job<List<String>> episodeJob=null;
         if(t.id>0){

@@ -15,7 +15,13 @@ final class Match {
     static final Pattern MOVIE_TAG=Pattern.compile("^(?:1 |i )?(?:[0-9]{3,4}p?|cz|sk|en|cs|eng|czen|czsk|skcz|czdabing|skdabing|czdab|skdab|dabing|dual|multi|hd|fullhd|4k|fhd|bluray|bdrip|webrip|web|x26[45]|h|hevc|dvd|dvdrip|animovany|anim|rozpravka|dab|audio|$)(?: |$)");
     final int points;
     final String rest;
-    Match(int p,String r){points=p;rest=r;}
+    final int part;
+    Match(int p,String r){this(p,r,0);}
+    Match(int p,String r,int position){points=p;rest=r;part=position;}
+    static Match file(Target t,String filename,String stem,long seconds){
+        Match edit=AnimatedBean.identify(t,filename,seconds);
+        return edit!=null?edit:identify(t,stem,seconds);
+    }
     static boolean tags(String text){
         if(text.isEmpty())return true;
         for(String token:text.split(" "))if(!TAG.matcher(token).matches())return false;

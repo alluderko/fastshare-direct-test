@@ -10,6 +10,28 @@ final class MatchingChecks {
     static String response(JSONObject... items)throws Exception{
         return new JSONObject().put("search",new JSONObject().put("file",new JSONArray(Arrays.asList(items)))).toString();
     }
+    static void bean()throws Exception{
+        String pair="Mr. Bean_ Animované příběhy III (1) Konec hry - Zvláštní zásilka (576p_25fps_H264).mp4";
+        String single="Mr. Bean - Animované příběhy S03E01-26 2004 CZ dab 1080p - Konec hry.mp4";
+        String raw=response(file(21,pair,22),file(22,single,11),file(23,"Mr Bean S01E01 1990.mkv",25));
+        Cards.Target game=new Cards.Target(Cards.encode("Mr. Bean: The Animated Series",2002,5,1,11,1,"Game Over",null));
+        Cards.Target delivery=new Cards.Target(Cards.encode("Mr. Bean: The Animated Series",2002,5,2,11,1,"Special Delivery",null));
+        List<Cards.Pick> a=Cards.select(game,raw),b=Cards.select(delivery,raw);
+        check(a.size()==2&&a.stream().anyMatch(p->p.episode.endsWith("1. príbeh z 2")));
+        check(b.size()==1&&b.get(0).episode.equals("S05E02 · 2. príbeh z 2"));
+        check(Cards.select(new Cards.Target(Cards.encode("Mr. Bean",1990,3,1,11,1,"Game Over",null)),raw).isEmpty());
+        check(Cards.select(new Cards.Target(Cards.encode(game.title,2002,3,1,11,1,"Unrelated",null)),raw).isEmpty());
+        check(Cards.select(game,response(file(28,pair,45))).isEmpty());
+        Lookup lookup=new Lookup(new Lookup.Source(){
+            public String search(String q){throw new AssertionError();}
+            public String webshare(String q)throws Exception{
+                return q.equals("Mr Bean animovany")?Webshare.results(Webshare.parse(WebshareChecks.xml(
+                    WebshareChecks.item("abc1",pair)))):response();
+            }
+            public List<String> titles(String p,String l){return Collections.emptyList();}
+        });
+        try{check(lookup.find(delivery,false,true,null).size()==1);}finally{lookup.clear();}
+    }
     static void lateRecent()throws Exception{
         String early=response(file(81,"Film 2020 SK.mkv",90));
         String late=response(file(82,"Film 2020 EN.mkv",90));
@@ -30,6 +52,7 @@ final class MatchingChecks {
     }
     static void run()throws Exception{
         lateRecent();
+        bean();
         String title="Lucy Shimmers and the Prince of Peace";
         Cards.Target lucy=new Cards.Target(Cards.encode(title,2020,null,null,88));
         JSONObject badCopy=file(34714413,title+" (2020) CZ Dabing.mp4",87);

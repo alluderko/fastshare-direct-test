@@ -1,6 +1,6 @@
 {
-  "name": "NuvioCine V12.10",
-  "description": "V12.10 · Posledný prehrávaný zdroj navrchu pre každý film a epizódu.",
+  "name": "NuvioCine V12.11",
+  "description": "V12.11 · Animovaný Mr. Bean, označenie dvojdielov a prehľadnejšie karty.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

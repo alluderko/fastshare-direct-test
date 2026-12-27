@@ -203,7 +203,7 @@ final class Details {
                 MediaInfo web=mode>0?known(p,false):null;
                 if(p.needsDuration&&(web==null||web.seconds<=0))continue;
                 if(web!=null&&p.video.webshare()){
-                    if(web.unavailable||web.seconds>0&&p.wsTarget!=null&&Match.identify(p.wsTarget,p.wsStem,web.seconds)==null)continue;
+                    if(web.unavailable||web.seconds>0&&p.wsTarget!=null&&Match.file(p.wsTarget,p.video.title,p.wsStem,web.seconds)==null)continue;
                     p.needsDuration=false;
                     if(web.height>0)p.quality=web.height;
                 }

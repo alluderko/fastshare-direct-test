@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "NuvioCine V12.10"
+    override fun getName() = "NuvioCine V12.11"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?, id: Int, started: Long): Any? {

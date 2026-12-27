@@ -122,7 +122,7 @@ final class MetadataChecks {
         p.describe(web,mixed,true,false,false);
         check(p.name.contains("🇸🇰 SK 2.0 · 🇬🇧 EN 5.1")&&!p.name.contains("(web)")&&!p.name.contains("✓")&&!p.hidden);
         check(mixed.audio.get(1).equals("?")&&mixed.layouts.get(1).equals("6 kan."));
-        check(p.label.startsWith("Titulky CZ\n2,00 GB")&&p.label.split("\n").length==2);
+        check(p.label.startsWith("Titulky CZ\n📦 2,00 GB")&&p.label.split("\n").length==2);
         mixed.audio.set(0,"?");mixed.layouts.set(0,"6 kan.");
         p.describe(web,mixed,true,false,false);
         check(p.name.contains("Neznámy 6 kan.")&&p.name.contains("🇸🇰 SK · 🇬🇧 EN")&&!p.name.contains("(web)")&&!p.name.contains("5.1"));
