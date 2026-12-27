@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "NuvioCine V12.9"
+    override fun getName() = "NuvioCine V12.10"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?, id: Int, started: Long): Any? {
@@ -67,6 +67,7 @@ class Probe(private val context: Context) : TmdbProvider() {
         val vault = Vault(context)
         val ws = Vault(context,true)
         if (link == null || !prefs.cards() || (!vault.saved() && !ws.saved())) return false
+        var history = ""
         var count = 0
         val start = System.nanoTime()
         var searchMs = 0L
@@ -89,6 +90,11 @@ class Probe(private val context: Context) : TmdbProvider() {
             if (picks.isEmpty()) prefs.report("C5 · ${titleTime}hľadanie $searchMs ms · bez zdrojov")
             if (picks.isEmpty() || !prefs.cards() || (!vault.saved() && !ws.saved())) return false
             prefs.report("C6 · príprava zdrojov")
+            history = when {
+                picks.firstOrNull()?.last == true -> "naposledy na 1. mieste"
+                t.recent.isNotEmpty() -> "posledný zdroj mimo výsledkov"
+                else -> "bez záznamu na tejto TV"
+            }
             val bridge = Bridge.obtain { file ->
                 if (!prefs.cards() || (!vault.saved() && !ws.saved())) throw java.io.IOException()
                 if (file.webshare()) {
@@ -115,7 +121,7 @@ class Probe(private val context: Context) : TmdbProvider() {
         }
         if (count > 0) {
             val infoMs = (System.nanoTime() - start) / 1000000L - searchMs
-            prefs.report("C7 · $count zdrojov · ${titleTime}hľadanie $searchMs ms · príprava $infoMs ms")
+            prefs.report("C7 · $history · $count zdrojov · ${titleTime}hľadanie $searchMs ms · príprava $infoMs ms")
         }
         return count > 0
     }

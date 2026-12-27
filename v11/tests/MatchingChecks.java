@@ -10,7 +10,26 @@ final class MatchingChecks {
     static String response(JSONObject... items)throws Exception{
         return new JSONObject().put("search",new JSONObject().put("file",new JSONArray(Arrays.asList(items)))).toString();
     }
+    static void lateRecent()throws Exception{
+        String early=response(file(81,"Film 2020 SK.mkv",90));
+        String late=response(file(82,"Film 2020 EN.mkv",90));
+        Lookup lookup=new Lookup(new Lookup.Source(){
+            public String search(String q){return early;}
+            public String webshare(String q)throws Exception{
+                Thread.sleep(1250);
+                return late.replace("https://data1.fastshare.cloud/download.php?id=82","ws82");
+            }
+            public List<String> titles(String p,String lang){return Collections.emptyList();}
+        });
+        try{
+            Cards.Target film=new Cards.Target(Cards.encode("Film",2020,null,null,90,10,null,null));
+            film.recent="ws/ws82/"+StreamChecks.video.length;
+            List<Cards.Pick> list=lookup.find(film,true,true,null);
+            check(list.size()==2&&list.get(0).last&&list.get(0).video.webshare());
+        }finally{lookup.clear();}
+    }
     static void run()throws Exception{
+        lateRecent();
         String title="Lucy Shimmers and the Prince of Peace";
         Cards.Target lucy=new Cards.Target(Cards.encode(title,2020,null,null,88));
         JSONObject badCopy=file(34714413,title+" (2020) CZ Dabing.mp4",87);

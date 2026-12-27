@@ -20,6 +20,18 @@ final class Bridge implements Closeable {
         final Fast.Video video;
         volatile long used=System.nanoTime();
         final Runnable played;
+        private int pending;
+        private long previous;
+        // A player may request many short ranges for one playback. Count only
+        // bytes actually written for this card, forgetting isolated old probes.
+        synchronized boolean delivered(int bytes,long now){
+            if(now-previous>TimeUnit.SECONDS.toNanos(30))pending=0;
+            previous=now;
+            pending+=bytes;
+            if(pending<1048576)return false;
+            pending=0;
+            return true;
+        }
         Entry(Fast.Video v,Runnable r){video=v;played=r;}
     }
     private final Map<String,Entry> files=new LinkedHashMap<>();
@@ -109,7 +121,7 @@ final class Bridge implements Closeable {
         if(range!=null)extra+="Content-Range: bytes "+at+"-"+end+"/"+size+"\r\n";
         if("HEAD".equals(req[0])){respond(out,code,end-at+1,extra);return;}
         boolean started=false;
-        long sent=0;
+        boolean marked=false;
         try(Reader reader=source.open(e.video)){
             byte[] buf=new byte[65536];
             while(!closed&&at<=end){
@@ -117,8 +129,8 @@ final class Bridge implements Closeable {
                 if(n<=0||reader.length()!=size)throw new IOException();
                 if(!started){respond(out,code,end-at+1,extra);started=true;}
                 out.write(buf,0,n);at+=n;e.used=System.nanoTime();
-                // HEAD, metadata probes and tiny range requests never count.
-                if(sent<1048576 && (sent+=n)>=1048576 && e.played!=null){
+                if(!marked&&e.played!=null&&e.delivered(n,e.used)){
+                    marked=true;
                     try{e.played.run();}catch(RuntimeException ignored){}
                 }
             }

@@ -1,9 +1,9 @@
 [
   {
-    "name": "NuvioCine V12.9",
+    "name": "NuvioCine V12.10",
     "internalName": "FastShareDirectV11",
-    "version": 129,
-    "description": "V12.9 · Jednotné karty a zlučovanie kópií z FastShare a Webshare.",
+    "version": 130,
+    "description": "V12.10 · Posledný prehrávaný zdroj navrchu pre každý film a epizódu.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.9.cs3",
-    "fileSize": 106087
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.10.cs3",
+    "fileSize": 106498
   }
 ]

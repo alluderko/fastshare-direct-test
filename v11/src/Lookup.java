@@ -134,6 +134,7 @@ final class Lookup {
                 translations.add(episodeJob);
             }
         }
+        boolean seekLast=!t.recent.isEmpty()&&(t.recent.startsWith("ws/")?web:fast);
         long cutoff=limit;
         Set<Job<String>> read=new HashSet<>();
         List<String> raw=new ArrayList<>(),wsRaw=new ArrayList<>();
@@ -165,7 +166,12 @@ final class Lookup {
                     early.accept(result.subList(0,Math.min(4,result.size())));
                     early=null;
                 }
-                if(!result.isEmpty())cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(fast&&web&&(raw.isEmpty()||wsRaw.isEmpty())?1100:result.size()>=4?400:950));
+                if(!result.isEmpty()){
+                    // Allow late translated matches only when a previous file is still missing.
+                    boolean waiting=seekLast&&!result.get(0).last;
+                    long grace=waiting?1700:fast&&web&&(raw.isEmpty()||wsRaw.isEmpty())?1100:result.size()>=4?400:950;
+                    cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(grace));
+                }
             }
             if(finished||now>=cutoff){
                 if(!result.isEmpty()||!show||now>=limit||work.terms.size()>=4||work.terms.contains(t.key)){

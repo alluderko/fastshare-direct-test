@@ -142,6 +142,12 @@ final class CardChecks {
             http(link,"GET",null,200,0,len);
             check(hits.get()==1);
             check(o.calls==4);
+            String split=b.add(v,hits::incrementAndGet);
+            for(int i=0;i<4;i++){
+                int start=i*262144;
+                http(split,"GET","bytes="+start+"-"+(start+262143),206,start,262144);
+                check(hits.get()==(i==3?2:1));
+            }
         }
         System.out.println("Card ranking, episodes, local HEAD, full playback and Range requests OK");
     }
