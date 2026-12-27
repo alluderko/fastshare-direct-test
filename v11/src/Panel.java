@@ -31,8 +31,6 @@ final class Panel {
         void report(String text){if(cards())store.edit().putString("cardStatus",text).apply();}
         int metadata(){return store.getInt("metadata",1);}
         void metadata(int mode){store.edit().putInt("metadata",mode).apply();}
-        boolean fusion(){return store.getBoolean("fusionLabels",false);}
-        void fusion(boolean enabled){store.edit().putBoolean("fusionLabels",enabled).apply();}
         boolean audioCodecs(){return store.getBoolean("audioCodecs",false);}
         boolean filename(){
             return store.getBoolean("cardFilename",store.getInt("density",store.getBoolean("filename",false)?2:1)==2);
@@ -95,7 +93,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("NuvioCine V12.16").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("NuvioCine V12.17").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){

@@ -108,11 +108,9 @@ final class CardText {
             String mark=service.equals("FastShare")?"🔵 ":service.equals("Webshare")?"🟠 ":"";
             services.add(mark+service);
         }
-        String header=row(p.last?"🟢 NAPOSLEDY":"",p.episode,String.join(" / ",services));
+        String header=row(p.last?"🟢 NAPOSLEDY":"",p.episode);
         p.name=row(header,picture.isEmpty()?p.ext:picture);
-        // Only this format triggers the original NuvioCine Fusion badge pack.
-        p.fusionName=row(header,picture.isEmpty()?p.ext:"📺 ["+picture+"]");
-        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,picture.isEmpty()?"":p.ext,web.fps)
+        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,picture.isEmpty()?"":p.ext,web.fps,String.join(" / ",services))
             +(original?"\n"+v.title:"");
     }
     static List<String> languagesForSubs(MediaInfo file,MediaInfo web){

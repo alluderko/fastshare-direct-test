@@ -119,7 +119,7 @@ final class MetadataChecks {
         p.describe(null,multi,true,true,true);
         check(p.label.contains("🇬🇧 EN TrueHD 8 kan. · 🇬🇧 EN AC-3 6 kan. · 🇬🇧 EN AAC 2.0")&&!p.label.contains("✓"));
         check(!p.label.contains("Zvukové stopy")&&!p.label.contains("Bez vložených"));
-        check(p.label.endsWith("\n"+v.title)&&p.fusionName.contains("📺 [1080p · HDR10+ · HEVC]")&&p.name.endsWith("1080p · HDR10+ · HEVC")&&p.label.contains("3,0 Mb/s"));
+        check(p.label.endsWith("\n"+v.title)&&!p.name.contains("📺")&&p.name.endsWith("1080p · HDR10+ · HEVC")&&p.label.contains("3,0 Mb/s"));
         p.describe(null,multi,true,false,true);
         check(!p.label.contains("TrueHD")&&p.label.contains("🇬🇧 EN 8 kan.")&&p.label.endsWith("\n"+v.title));
         p.describe(null,multi,true,true,false);

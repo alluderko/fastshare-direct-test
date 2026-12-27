@@ -1,6 +1,6 @@
 {
   "name": "NuvioCine",
-  "description": "V12.16 · Farebné označenie služieb a posledného zdroja, kompaktné karty.",
+  "description": "V12.17 · Úložisko na konci technických údajov, jednoduchšie karty bez Fusion.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

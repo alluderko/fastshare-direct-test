@@ -2,8 +2,8 @@
   {
     "name": "NuvioCine",
     "internalName": "FastShareDirectV11",
-    "version": 136,
-    "description": "V12.16 · Farebné označenie služieb a posledného zdroja, kompaktné karty.",
+    "version": 137,
+    "description": "V12.17 · Úložisko na konci technických údajov, jednoduchšie karty bez Fusion.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.16.cs3",
-    "fileSize": 112857
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.17.cs3",
+    "fileSize": 112325
   }
 ]

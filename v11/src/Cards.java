@@ -81,7 +81,7 @@ final class Cards {
         long duration(){return video.seconds>0?video.seconds:detail==null?0:detail.seconds;}
         String copyName(){return norm(video.title.replace("+"," plus "));}
         final Set<String> providers=new LinkedHashSet<>();
-        String name,fusionName,label,episode="";
+        String name,label,episode="";
         int languageRank,soundRank,sourceRank;
         boolean hidden,last;
         Pick(Fast.Video v,int height,int points,String slug,String rest){
