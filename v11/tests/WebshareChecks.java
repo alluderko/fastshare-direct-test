@@ -53,7 +53,7 @@ final class WebshareChecks {
                 "<audio><stream><language>rus</language><channels>6</channels><format>AC3</format></stream>"+
                 "<stream><language/><channels>2</channels></stream></audio><subtitle><stream><language>ces</language></stream></subtitle>")),100);
             w.describe(info,null,true,true,false);
-            check(!w.hidden&&w.label.contains("Webshare")&&w.label.contains("90 min")&&w.label.contains("CZ")&&
+            check(!w.hidden&&w.name.startsWith("🟠 Webshare")&&w.label.contains("90 min")&&w.label.contains("CZ")&&
                 w.label.contains("🇷🇺 RU AC-3 6 kan.")&&w.label.contains("Neznámy 2.0")&&info.height==1080);
             List<Cards.Pick> many=new ArrayList<>();
             for(int i=0;i<13;i++)many.add(Cards.select(film,MatchingChecks.response(CardChecks.file(100+i,"Test Film 1994 CZ "+(i+10)+".mkv",90))).get(0));

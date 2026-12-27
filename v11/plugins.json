@@ -1,9 +1,9 @@
 [
   {
-    "name": "NuvioCine V12.15",
+    "name": "NuvioCine",
     "internalName": "FastShareDirectV11",
-    "version": 135,
-    "description": "V12.15 · Kratšie čakanie na pomalé služby a detaily zdrojov.",
+    "version": 136,
+    "description": "V12.16 · Farebné označenie služieb a posledného zdroja, kompaktné karty.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.15.cs3",
-    "fileSize": 112473
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.16.cs3",
+    "fileSize": 112857
   }
 ]

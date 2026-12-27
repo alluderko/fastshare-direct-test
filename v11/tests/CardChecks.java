@@ -42,7 +42,7 @@ final class CardChecks {
         List<Cards.Pick> merged=Cards.unique(Arrays.asList(last,alternate,different));
         check(merged.size()==2&&merged.get(0)==last);
         last.describe(null,null,true,false,false);
-        check(last.name.contains("Naposledy")&&last.label.contains("Webshare / FastShare"));
+        check(last.name.startsWith("🟢 NAPOSLEDY · 🟠 Webshare / 🔵 FastShare"));
         Cards.Pick fast=source("FastShare","Film SK.mkv","",9000);
         Cards.Pick web=source("Webshare","Film SK.mkv","",9000);
         Cards.Pick copy=source("FastShare","Film.SK.mkv","",9000);
@@ -119,7 +119,7 @@ final class CardChecks {
         film.recent=Recent.get(saved,m);
         Cards.Pick top=Cards.select(film,raw).get(0);
         top.describe(null,null,true,false,false);
-        check(top.last&&Recent.file(top.video).equals(second)&&top.name.contains("Naposledy"));
+        check(top.last&&Recent.file(top.video).equals(second)&&top.name.startsWith("🟢 NAPOSLEDY"));
         MediaInfo ru=new MediaInfo();ru.embedded=true;ru.audio.add("RU");
         top.describe(null,ru,true,false,false);check(top.hidden);
         for(int i=1;i<=100;i++)saved=Recent.mark(saved,"s"+i+"/1/2",second);

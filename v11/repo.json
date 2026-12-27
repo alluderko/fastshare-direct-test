@@ -1,6 +1,6 @@
 {
-  "name": "NuvioCine V12.15",
-  "description": "V12.15 · Kratšie čakanie na pomalé služby a detaily zdrojov.",
+  "name": "NuvioCine",
+  "description": "V12.16 · Farebné označenie služieb a posledného zdroja, kompaktné karty.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

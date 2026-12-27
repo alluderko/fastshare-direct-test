@@ -1,0 +1,31 @@
+--- a/app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreen.kt
++++ b/app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreen.kt
+@@ -1359,2 +1359,18 @@
+
++// Keep the raw name for matching, sorting and playback. Hide only displayed attributes.
++private fun compactNuvioCineName(name: String, shown: Set<String>): String {
++    val marker = " · 📺 ["
++    val at = name.lastIndexOf(marker)
++    if (at <= 0 || shown.isEmpty()) return name
++    val end = name.indexOf(']', at + marker.length)
++    if (end < 0) return name
++    val remaining = name.substring(at + marker.length, end).split(" · ").filterNot {
++        it in shown || (it == "4K" || it == "8K") && "$it UHD" in shown
++    }
++    val suffix = name.substring(end + 1)
++    val tail = if (suffix.startsWith(" - ") && suffix.drop(3) in shown) "" else suffix
++    val rest = if (remaining.isEmpty()) "" else marker + remaining.joinToString(" · ") + "]"
++    return name.take(at) + rest + tail
++}
++
+ @OptIn(ExperimentalTvMaterial3Api::class)
+@@ -1377,3 +1393,8 @@
+     val unknownStreamLabel = stringResource(R.string.stream_unknown)
+-    val streamName = remember(stream, unknownStreamLabel) { stream.getDisplayNameOrNull() ?: unknownStreamLabel }
++    val streamName = remember(stream, unknownStreamLabel) {
++        val raw = stream.getDisplayNameOrNull() ?: unknownStreamLabel
++        if (stream.pluginSourceName == "NuvioCine" && stream.badges.isNotEmpty()) {
++            compactNuvioCineName(raw, stream.badges.mapTo(mutableSetOf()) { it.name })
++        } else raw
++    }
+     val streamDescription = remember(stream) { stream.getDisplayDescription() }

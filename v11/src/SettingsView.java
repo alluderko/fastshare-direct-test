@@ -75,7 +75,7 @@ final class SettingsView {
         section=label("",40,TEXT,true);
         section.setSingleLine(true);
         brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.15",17,MINT,true);
+        TextView version=label("V12.16",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
@@ -240,8 +240,8 @@ final class SettingsView {
             status.setPadding(px(10),0,0,0);
             item.addView(status);
         }
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,px(55));
-        if(index>0)params.topMargin=px(8);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,px(page==Page.DISPLAY?49:55));
+        if(index>0)params.topMargin=px(page==Page.DISPLAY?7:8);
         menu.addView(item,params);
         item.setOnFocusChangeListener((view,focused)->{
             if(focused){selected=index;context();}
@@ -287,6 +287,10 @@ final class SettingsView {
                 switchRow("Filter RU/UA",prefs.filter(),()->{
                     if(!prefs.save(!prefs.filter()))Panel.error(activity,"Zmenu filtra sa nepodarilo uložiť.");
                     navigate(Page.DISPLAY,5);
+                });
+                switchRow("Odznaky Fusion",prefs.fusion(),()->{
+                    prefs.fusion(!prefs.fusion());
+                    navigate(Page.DISPLAY,6);
                 });
                 row("Vymazať históriu","",()->confirm("Vymazať históriu?",
                     "Vymažú sa označenia naposledy prehrávaných zdrojov na tomto zariadení.",
@@ -453,6 +457,7 @@ final class SettingsView {
         Fast.Video video=new Fast.Video(SAMPLE,"sample=0",6_420_000_000L,2700);
         Cards.Pick sample=new Cards.Pick(video,2160,0,"",SAMPLE);
         sample.episode="S02E04";
+        sample.last=true;
         CardText.render(sample,web,file,prefs.audioCodecs(),prefs.filename());
 
         LinearLayout card=vertical();
@@ -469,8 +474,8 @@ final class SettingsView {
         badge(badges,"HEVC",0xff2e4359,TEXT);
         TextView fusion=label("Fusion · ukážka",15,MUTED,false);
         badges.addView(fusion);
-        card.addView(badges);
-        TextView name=label(sample.name,22,TEXT,true);
+        if(prefs.fusion())card.addView(badges);
+        TextView name=label(prefs.fusion()?sample.fusionName:sample.name,21,TEXT,true);
         name.setPadding(0,px(9),0,0);
         card.addView(name);
         TextView meta=label(sample.label,18,MUTED,false);
@@ -490,6 +495,8 @@ final class SettingsView {
         }else if(selected==5){
             description="Skryje iba overené zdroje s výlučne RU/UA zvukom. Neznáma stopa alebo ďalší jazyk zdroj ponechá.";
         }else if(selected==6){
+            description="Zapni iba s balíkom NuvioCine v Nuviu. Nuvio 1.1.1 zobrazí odznaky aj text. Vypnutím ostane iba text.";
+        }else if(selected==7){
             description="Odstráni označenia naposledy prehrávaných zdrojov na tejto TV.";
         }else{
             description="Návrat do hlavných nastavení.";

@@ -102,9 +102,17 @@ final class CardText {
         if(guess)subs=p.hint.subs;
         String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?"*":""):
             (file==null||!file.embedded)&&web.hasSubs?"Titulky áno":"";
-        // Nuvio's Fusion rules match this segment and can place the graphics above the text.
-        p.name=row(p.last?"▶ Naposledy":"",p.episode,picture.isEmpty()?p.ext:"📺 ["+picture+"]");
-        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,picture.isEmpty()?"":p.ext,web.fps,String.join(" / ",p.providers))
+        // Use the playback order from Copies, including the last-played provider.
+        List<String> services=new ArrayList<>();
+        for(String service:p.providers){
+            String mark=service.equals("FastShare")?"🔵 ":service.equals("Webshare")?"🟠 ":"";
+            services.add(mark+service);
+        }
+        String header=row(p.last?"🟢 NAPOSLEDY":"",p.episode,String.join(" / ",services));
+        p.name=row(header,picture.isEmpty()?p.ext:picture);
+        // Only this format triggers the original NuvioCine Fusion badge pack.
+        p.fusionName=row(header,picture.isEmpty()?p.ext:"📺 ["+picture+"]");
+        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,picture.isEmpty()?"":p.ext,web.fps)
             +(original?"\n"+v.title:"");
     }
     static List<String> languagesForSubs(MediaInfo file,MediaInfo web){

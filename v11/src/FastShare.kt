@@ -17,7 +17,7 @@ class FastShare : Plugin() {
 }
 
 class Probe(private val context: Context) : TmdbProvider() {
-    override fun getName() = "NuvioCine V12.15"
+    override fun getName() = "NuvioCine"
     override fun getUseMetaLoadResponse() = true
 
     private fun tag(value: Any?, id: Int, started: Long): Any? {
@@ -106,12 +106,13 @@ class Probe(private val context: Context) : TmdbProvider() {
                     }
                 } else Reader(file, vault.read())
             }
+            val fusion = prefs.fusion()
             for (p in picks) {
                 val account = if (p.video.webshare()) ws else vault
                 if (!account.saved()) continue
                 val item = Recent.file(p.video)
                 val local = bridge.add(p.video) { prefs.played(key, item) }
-                val entry = ExtractorLink(p.name, p.label, local, "", p.quality,
+                val entry = ExtractorLink(if (fusion) p.fusionName else p.name, p.label, local, "", p.quality,
                     ExtractorLinkType.VIDEO, emptyMap(), null)
                 (link as Function1<ExtractorLink, *>).invoke(entry)
                 count++
