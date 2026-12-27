@@ -60,6 +60,8 @@ final class Cards {
             // Position 5 is reserved for old V11.6 cards.
             id=a.optInt(6,0);airYear=a.optInt(8,0);titleMs=a.optLong(9,-1);
             alias(title);episodeName(a.optString(7,""));
+            if(episode<0)alias(EpisodeEdit.alternate(title));
+            else AnimatedBean.aliases(this);
             if(key.isEmpty()||title.length()>140||season< -1||episode< -1||(season<0)!=(episode<0))
                 throw new IllegalArgumentException();
         }
@@ -163,6 +165,7 @@ final class Cards {
         return select(target,pages,Collections.emptyList());
     }
     static List<Pick> select(Target target,List<String> pages,List<String> wsPages)throws Exception{
+        AnimatedBean.aliases(target);
         List<Pick> result=new ArrayList<>();
         Set<String> seen=new HashSet<>();
         collectPages(target,pages,result,seen,false);

@@ -103,8 +103,8 @@ final class CardText {
         String titles=!subs.isEmpty()?"Titulky "+MediaInfo.languages(subs,4)+(guess?"*":""):
             (file==null||!file.embedded)&&web.hasSubs?"Titulky áno":"";
         // Nuvio's Fusion rules match this segment and can place the graphics above the text.
-        p.name=row(p.last?"▶ Naposledy":"",p.episode,picture.isEmpty()?"":"📺 ["+picture+"]",sound);
-        p.label=(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,p.ext,web.fps,String.join(" / ",p.providers))
+        p.name=row(p.last?"▶ Naposledy":"",p.episode,picture.isEmpty()?p.ext:"📺 ["+picture+"]");
+        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,picture.isEmpty()?"":p.ext,web.fps,String.join(" / ",p.providers))
             +(original?"\n"+v.title:"");
     }
     static List<String> languagesForSubs(MediaInfo file,MediaInfo web){

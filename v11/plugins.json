@@ -1,9 +1,9 @@
 [
   {
-    "name": "NuvioCine V12.11",
+    "name": "NuvioCine V12.12",
     "internalName": "FastShareDirectV11",
-    "version": 131,
-    "description": "V12.11 · Animovaný Mr. Bean, označenie dvojdielov a prehľadnejšie karty.",
+    "version": 132,
+    "description": "V12.12 · Alternatívne názvy a číslovanie epizód, zvuk na samostatnom riadku.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.11.cs3",
-    "fileSize": 109438
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.12.cs3",
+    "fileSize": 110737
   }
 ]

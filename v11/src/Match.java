@@ -18,9 +18,21 @@ final class Match {
     final int part;
     Match(int p,String r){this(p,r,0);}
     Match(int p,String r,int position){points=p;rest=r;part=position;}
+    private static final Pattern LONG_EP=Pattern.compile(
+        "(?:^| )(?:season|serie|seria|rada) ([0-9]{1,2}|[ivx]{1,5}) (?:episode|epizoda|diel|dil|cast|ep) ([0-9]{1,3})(?= |$)");
     static Match file(Target t,String filename,String stem,long seconds){
-        Match edit=AnimatedBean.identify(t,filename,seconds);
-        return edit!=null?edit:identify(t,stem,seconds);
+        Match edit=EpisodeEdit.identify(t,filename,seconds);
+        if(edit!=null)return edit;
+        if(t.episode>=0&&!EP.matcher(stem).find()){
+            Matcher verbose=LONG_EP.matcher(stem);
+            if(verbose.find()){
+                int season=EpisodeEdit.number(verbose.group(1));
+                if(season<=0)return null;
+                stem=stem.substring(0,verbose.start())+" s"+season+"e"+verbose.group(2)+stem.substring(verbose.end());
+                stem=stem.trim();
+            }
+        }
+        return identify(t,stem,seconds);
     }
     static boolean tags(String text){
         if(text.isEmpty())return true;

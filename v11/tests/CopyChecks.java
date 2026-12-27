@@ -25,21 +25,21 @@ final class CopyChecks {
     static void run(){
         Pick a=pick(false,"1",SIZE,5804,""),b=pick(true,"2",SIZE,5804,""),c=pick(true,"3",SIZE,5804,"");
         Pick small=pick(false,"4",1952514668L,5804,"");
-        check(b.name.contains("🇸🇰 SK 2.0 · 🇬🇧 EN 6 kan."));
+        check(b.label.contains("🇸🇰 SK 2.0 · 🇬🇧 EN 6 kan."));
         c.last=true;
         List<Pick> all=Arrays.asList(a,b,c,small);
         all.sort(Cards.ORDER);
         List<Pick> result=Copies.group(all,false,false);
         check(result.size()==2&&result.get(0)==c&&result.get(1)==small);
-        check(c.name.equals("▶ Naposledy · 📺 [1080p · H.264] · 🇸🇰 SK 2.0 · 🇬🇧 EN 5.1"));
-        check(c.label.equals("📦 2,23 GB · ⚡ 3,1 Mb/s · ⏱ 97 min · MKV · 24 fps · Webshare / FastShare"));
+        check(c.name.equals("▶ Naposledy · 📺 [1080p · H.264]"));
+        check(c.label.equals("🎧 🇸🇰 SK 2.0 · 🇬🇧 EN 5.1\n📦 2,23 GB · ⚡ 3,1 Mb/s · ⏱ 97 min · MKV · 24 fps · Webshare / FastShare"));
         check(c.detail.layouts.get(1).equals("6 kan."));
         MediaInfo file=new MediaInfo();
         file.embedded=true;file.fromTitle=true;
         file.audio.addAll(b.detail.audio);file.codecs.addAll(b.detail.codecs);file.layouts.addAll(b.detail.layouts);
         a.describe(a.detail,file,true,false,false);
         Copies.group(Arrays.asList(a,b),true,true);
-        check(a.name.equals("📺 [1080p · H.264] · 🇸🇰 SK AC-3 2.0 · 🇬🇧 EN AC-3 5.1"));
+        check(a.name.equals("📺 [1080p · H.264]")&&a.label.startsWith("🎧 🇸🇰 SK AC-3 2.0 · 🇬🇧 EN AC-3 5.1\n"));
         check(a.label.endsWith("FastShare / Webshare\n"+TITLE));
         check(Copies.group(Arrays.asList(b,pick(true,"5",SIZE+1,5804,""),pick(true,"6",SIZE,5805,"")),false,false).size()==3);
         Pick different=pick(true,"7",SIZE,5804,"");

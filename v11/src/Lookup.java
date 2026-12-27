@@ -124,10 +124,6 @@ final class Lookup {
         String path=(show?"/tv/":"/movie/")+t.id;
         Work work=new Work(fast,web);
         add(work,t.query());
-        if(AnimatedBean.applies(t)){
-            add(work,"Mr Bean animovane pribehy");
-            add(work,"Mr Bean animovany");
-        }
         List<Job<List<String>>> translations=new ArrayList<>();
         Job<List<String>> episodeJob=null;
         if(t.id>0){
@@ -143,7 +139,7 @@ final class Lookup {
         Set<Job<String>> read=new HashSet<>();
         List<String> raw=new ArrayList<>(),wsRaw=new ArrayList<>();
         List<Cards.Pick> result=Collections.emptyList();
-        boolean dirty=false;
+        boolean dirty=false,expanded=false;
         while(true){
             if(version!=generation)return Collections.emptyList();
             for(Iterator<Job<List<String>>> it=translations.iterator();it.hasNext();){
@@ -158,7 +154,11 @@ final class Lookup {
                 }
                 dirty=true;
             }
-            for(String s:t.names.values())add(work,t.query(s));
+            for(String s:t.names.values()){
+                // Keep one slot for non-canonical releases, even with multiple translations.
+                if(show&&work.terms.size()>=3)break;
+                add(work,t.query(s));
+            }
             for(Job<String> job:work.values())if(job.isDone()&&read.add(job)){
                 if(job.value()!=null){(work.webJobs.contains(job)?wsRaw:raw).add(job.value());dirty=true;}
             }
@@ -177,12 +177,18 @@ final class Lookup {
                     cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(grace));
                 }
             }
+            // Do not wait for a slow episode translation before the title-only search.
+            if(show&&!expanded&&result.isEmpty()&&read.size()==work.size()&&
+                translations.size()==1&&translations.get(0)==episodeJob){
+                add(work,t.title);
+            }
             if(finished||now>=cutoff){
-                if(!result.isEmpty()||!show||now>=limit||work.terms.size()>=4||work.terms.contains(t.key)){
+                if(!result.isEmpty()||!show||now>=limit||work.terms.size()>=4||expanded){
                     finishLater(t,translations,episodeJob,work,version);
                     return result;
                 }
-                // Older uploads often spell episode numbers as 1x02.
+                expanded=true;
+                for(String s:t.names.values())if(!Cards.norm(s).equals(t.key)){add(work,s);break;}
                 add(work,t.title);
                 cutoff=limit;
                 if(read.size()==work.size())return result;

@@ -1,6 +1,6 @@
 package sk.fsd.v11;
 import java.util.*;
-import java.util.regex.*;
+
 
 // Czech TV edits pair stories in a different order than the original series.
 // Match the actual story, never convert a broadcast number arithmetically.
@@ -37,31 +37,18 @@ final class AnimatedBean {
         title("Coach Trip","Výlet pro seniory");title("Save That Tree","Zachraňte strom");
         title("For Sale","Dům na prodej");title("A Car for Irma","Bourák pro Irmu");title("Trophy Bean","Vítěz bez trofeje");
     }
-    private static final Pattern EDIT=Pattern.compile("mr bean (?:nove )?animovane pribehy (?:[ivx]+ [0-9]{1,3}|s[0-9]{2}e[0-9]{2} [0-9]{2} [0-9]{4} cz dab [0-9]{3,4}p) (.+)");
-    static Match identify(Cards.Target t,String filename,long seconds){
-        if(!applies(t)||t.episodeNames.isEmpty())return null;
-        String raw=filename.substring(0,filename.lastIndexOf('.')).replaceFirst("(?i) *[(][0-9]{3,4}p_.*$","");
-        String[] parts=raw.split(" +[-–] +");
-        if(parts.length>2&&Cards.norm(parts[0]).equals("mr bean"))
-            parts=Arrays.copyOfRange(parts,2,parts.length);
-        if(parts.length>2)return null;
-        Matcher edit=EDIT.matcher(Cards.norm(raw));
-        if(!edit.matches())return null;
-        String second=parts.length==2?Cards.norm(parts[1]):"";
-        String all=edit.group(1);
-        if(!second.isEmpty()&&!all.endsWith(" "+second))return null;
-        String first=second.isEmpty()?all:all.substring(0,all.length()-second.length()-1);
-        if(seconds>0&&(seconds<480||seconds>(second.isEmpty()?900:1620)||!second.isEmpty()&&seconds<960))return null;
-        for(String name:t.episodeNames){
-            String key=titles.getOrDefault(name,name);
-            boolean joined=!second.isEmpty()&&titles.entrySet().stream().anyMatch(e->
-                e.getValue().equals(first)&&name.startsWith(e.getKey()+" ")&&
-                second.equals(titles.get(name.substring(e.getKey().length()+1))));
-            if(joined||key.equals(first)||key.equals(second)||name.equals(all)){
-                int part=joined||second.isEmpty()||name.equals(all)?0:key.equals(first)?1:2;
-                return new Match(part==0?90:70,Cards.norm(raw).contains(" cz dab ")?" cz ":" ",part);
+    // Offline aliases for existing Czech releases. No file matching or numbering here.
+    static void aliases(Cards.Target t){
+        if(!applies(t))return;
+        t.alias("Mr Bean animovane pribehy");
+        t.alias("Mr Bean nove animovane pribehy");
+        for(String name:new ArrayList<>(t.episodeNames)){
+            String translated=titles.get(name);
+            if(translated!=null)t.episodeNames.add(translated);
+            for(Map.Entry<String,String> e:titles.entrySet())if(name.startsWith(e.getKey()+" ")){
+                String other=titles.get(name.substring(e.getKey().length()+1));
+                if(other!=null)t.episodeNames.add(e.getValue()+" "+other);
             }
         }
-        return null;
     }
 }

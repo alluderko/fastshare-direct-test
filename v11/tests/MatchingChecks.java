@@ -10,6 +10,25 @@ final class MatchingChecks {
     static String response(JSONObject... items)throws Exception{
         return new JSONObject().put("search",new JSONObject().put("file",new JSONArray(Arrays.asList(items)))).toString();
     }
+    static void alternateNumbering()throws Exception{
+        Cards.Target film=new Cards.Target(Cards.encode("Journey II",2010,null,null,90));
+        check(Cards.select(film,response(file(1,"Journey 2 2010.mkv",90),file(2,"Journey III 2010.mkv",90),
+            file(3,"Journey 2 2012.mkv",90),file(4,"Journey 2010.mkv",90))).size()==1);
+        Cards.Target t=new Cards.Target(Cards.encode("Space Stories",2018,2,4,22,789,"The Red Planet",null));
+        t.alias("Vesmírne príbehy");t.episodeName("Červená planéta");
+        for(String good:new String[]{"Space Stories II (4) CZ","Space Stories 2 (04) The Red Planet",
+            "Space Stories Season II Episode 04","Vesmírne príbehy séria 2 diel 4",
+            "Space Stories S02E04-12 The Red Planet","Space Stories S02E04-12 2018 CZ dab 720p - The Red Planet"})
+            check(Cards.select(t,response(file(10,good+".mkv",22))).size()==1);
+        for(String bad:new String[]{"Space Stories III (4)","Space Stories II (3)","Space Stories II (4) Other Story",
+            "Space Stories Season III Episode 4","Space Stories S02E04-E05 The Red Planet",
+            "Space Stories S02E04-12","Space Stories New II (4) The Red Planet","Space Stories II (4) trailer"})
+            check(Cards.select(t,response(file(10,bad+".mkv",22))).isEmpty());
+        String doubleBill="Vesmírne príbehy III (1) Iný svet - Červená planéta (720p_25fps).mp4";
+        check(Cards.select(t,response(file(11,doubleBill,44))).get(0).episode.endsWith("2. príbeh z 2"));
+        check(Cards.select(t,response(file(11,doubleBill,5))).isEmpty());
+        check(Cards.select(t,response(file(12,"Space Stories S02E03-E04 Another World - The Red Planet.mkv",44))).size()==1);
+    }
     static void bean()throws Exception{
         String pair="Mr. Bean_ Animované příběhy III (1) Konec hry - Zvláštní zásilka (576p_25fps_H264).mp4";
         String single="Mr. Bean - Animované příběhy S03E01-26 2004 CZ dab 1080p - Konec hry.mp4";
@@ -25,7 +44,7 @@ final class MatchingChecks {
         Lookup lookup=new Lookup(new Lookup.Source(){
             public String search(String q){throw new AssertionError();}
             public String webshare(String q)throws Exception{
-                return q.equals("Mr Bean animovany")?Webshare.results(Webshare.parse(WebshareChecks.xml(
+                return q.equals("Mr Bean animovane pribehy")?Webshare.results(Webshare.parse(WebshareChecks.xml(
                     WebshareChecks.item("abc1",pair)))):response();
             }
             public List<String> titles(String p,String l){return Collections.emptyList();}
@@ -53,6 +72,7 @@ final class MatchingChecks {
     static void run()throws Exception{
         lateRecent();
         bean();
+        alternateNumbering();
         String title="Lucy Shimmers and the Prince of Peace";
         Cards.Target lucy=new Cards.Target(Cards.encode(title,2020,null,null,88));
         JSONObject badCopy=file(34714413,title+" (2020) CZ Dabing.mp4",87);
