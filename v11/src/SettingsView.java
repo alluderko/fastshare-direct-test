@@ -75,7 +75,7 @@ final class SettingsView {
         section=label("",40,TEXT,true);
         section.setSingleLine(true);
         brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.13",17,MINT,true);
+        TextView version=label("V12.14",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);

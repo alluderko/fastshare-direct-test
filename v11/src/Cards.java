@@ -41,6 +41,7 @@ final class Cards {
         String recent="";
         final int year,season,episode,minutes,id,airYear;
         final Map<String,String> names=new LinkedHashMap<>();
+        final Map<String,Set<Integer>> totals=new HashMap<>();
         final Set<String> episodeNames=new LinkedHashSet<>();
         void alias(String title){
             if(title==null||title.length()>140)return;
@@ -168,6 +169,7 @@ final class Cards {
         AnimatedBean.aliases(target);
         List<Pick> result=new ArrayList<>();
         Set<String> seen=new HashSet<>();
+        if(target.episode>0)target.totals.clear();
         collectPages(target,pages,result,seen,false);
         collectPages(target,wsPages,result,seen,true);
         if(target.episode>=0)episodeLengths(result);
@@ -180,6 +182,7 @@ final class Cards {
             try{s=new JSONObject(raw).getJSONObject("search");}catch(JSONException malformed){continue;}
             JSONArray files=s.optJSONArray("file");
             if(files==null){files=new JSONArray();if(s.optJSONObject("file")!=null)files.put(s.optJSONObject("file"));}
+            if(target.episode>0)EpisodeEdit.observe(target,files);
             collect(target,files,result,seen,ws);
         }
     }

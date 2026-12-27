@@ -8,7 +8,21 @@ final class WebshareChecks {
     static String item(String id,String name){
         return "<file><ident>"+id+"</ident><name>"+name+"</name><size>"+StreamChecks.video.length+"</size><password>0</password></file>";
     }
+    static void deeperSearch()throws Exception{
+        StringBuilder page=new StringBuilder();
+        for(int i=1;i<=201;i++){
+            boolean wanted=i==61||i==133||i==200||i==201;
+            page.append(item("ws"+i,(wanted?"Night Sky S02E03":"Night Sky S02E04")+" "+i+"p.mkv"));
+        }
+        String raw=Webshare.results(Webshare.parse(xml(page.toString())));
+        Cards.Target episode=new Cards.Target(Cards.encode("Night Sky",2021,2,3,44));
+        List<Cards.Pick> matches=Cards.select(episode,Collections.emptyList(),Collections.singletonList(raw));
+        Set<String> ids=new HashSet<>();
+        for(Cards.Pick p:matches)ids.add(p.video.url);
+        check(ids.equals(new HashSet<>(Arrays.asList("ws61","ws133","ws200"))));
+    }
     static void run()throws Exception{
+        deeperSearch();
         check(Webshare.digest("sample","testsalt").equals("00d32acf6f26ffa7ae53b5cdd80f61da099723d6"));
         for(String invalid:new String[]{"<!DOCTYPE response>"+xml(""),"<response><status>FATAL</status></response>"}){
             try{Webshare.parse(invalid);throw new AssertionError();}catch(IOException ok){}

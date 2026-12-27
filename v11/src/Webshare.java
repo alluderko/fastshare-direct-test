@@ -83,14 +83,15 @@ final class Webshare {
         if(!host(new URI(link)))throw new IOException();
         return new Fast.Video(v.title,link,v.bytes,v.seconds,NAME,v.sha256);
     }
+    private static final int SEARCH_LIMIT=200;
     static String search(String q)throws Exception{
-        return results(post("search","what",q,"category","video","limit","60","offset","0"));
+        return results(post("search","what",q,"category","video","limit",Integer.toString(SEARCH_LIMIT),"offset","0"));
     }
     private static final Pattern RES=Pattern.compile("(?i)(?<![a-z0-9])(8k|4k|uhd|4320|2160|1440|1080|720|576|540|480|360)p?(?![a-z0-9])");
     static String results(Element root)throws Exception{
         JSONArray files=new JSONArray();
         NodeList list=root.getElementsByTagName("file");
-        for(int i=0;i<Math.min(60,list.getLength());i++){
+        for(int i=0;i<Math.min(SEARCH_LIMIT,list.getLength());i++){
             Element item=(Element)list.item(i);
             String ident=field(item,"ident"),name=field(item,"name");
             if(!id(ident)||!"0".equals(field(item,"password"))||"1".equals(field(item,"removed"))||

@@ -14,6 +14,8 @@ final class AnimatedBean {
     private static void title(String en,String cz){titles.put(Cards.norm(en),Cards.norm(cz));}
     static {
         title("In the Wild","V divočině");title("Missing Teddy","Hledá se medvídek");
+        title("No Pets","Domácí mazlíčci");title("Ray of Sunshine","Sluneční paprsek");
+        title("A Day in Bed","Den v posteli");title("Cat Chaos","Hledá se Rváč");title("Stick It","Co frčí");
         title("No Parking","Místo k parkování");title("Mime Games","Mim a mimoň");
         title("Spring Clean","Jarní úklid");title("Birthday Bear","Méďovy narozeniny");
         title("The Mole","Krtek");title("Roadworks","Práce na silnici");title("The Sofa","Sofa");

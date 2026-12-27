@@ -1,6 +1,6 @@
 {
-  "name": "NuvioCine V12.13",
-  "description": "V12.13 · Vyhľadávanie epizód bez čísla série podľa názvu príbehu a dĺžky.",
+  "name": "NuvioCine V12.14",
+  "description": "V12.14 · Webshare spracuje až 200 videí na jedno vyhľadanie.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

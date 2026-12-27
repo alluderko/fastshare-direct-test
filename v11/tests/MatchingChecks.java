@@ -24,6 +24,11 @@ final class MatchingChecks {
             "Space Stories Season III Episode 4","Space Stories S02E04-E05 The Red Planet",
             "Space Stories S02E04-12","Space Stories New II (4) The Red Planet","Space Stories II (4) trailer"})
             check(Cards.select(t,response(file(10,bad+".mkv",22))).isEmpty());
+        JSONObject penultimate=file(81,"Space Stories S02E11-12 The Red Planet.mkv",22);
+        JSONObject early=file(82,"Space Stories S02E01-12 First Light.mkv",22);
+        check(Cards.select(t,response(penultimate,early,early)).isEmpty());
+        check(Cards.select(t,response(penultimate,early,file(83,"Space Stories S02E03-12 Venus.mkv",22))).size()==1);
+        check(Cards.select(t,response(penultimate)).isEmpty());
         String doubleBill="Vesmírne príbehy III (1) Iný svet - Červená planéta (720p_25fps).mp4";
         check(Cards.select(t,response(file(11,doubleBill,44))).get(0).episode.endsWith("2. príbeh z 2"));
         check(Cards.select(t,response(file(11,doubleBill,5))).isEmpty());

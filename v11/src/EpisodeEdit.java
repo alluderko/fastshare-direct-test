@@ -60,6 +60,22 @@ final class EpisodeEdit {
         "(?i)^(.+?)[ ._–-]+(?:([ivx]{1,5}|[0-9]{1,2})[ ._]*[(]([0-9]{1,3})[)]|s([0-9]{1,2})e([0-9]{1,3})[-–]e?([0-9]{1,3}))(?:[ ._–-]+(.*))?$");
     private static final Pattern CUT=Pattern.compile(" +[-–] +| +/ +");
     private static final Pattern TECH=Pattern.compile("(?i) *[(\\[]?[0-9]{3,4}p(?:[ ._–-].*)?[)\\]]?$");
+    // A repeated suffix on different episode numbers is evidence of a season
+    // total. Repeated uploads of a single file are not independent evidence.
+    private static final Pattern TOTAL=Pattern.compile("(?i)^(.+?)[ ._–-]+s([0-9]{1,2})e([0-9]{1,3})[-–]([0-9]{1,3})(?:[ ._–-].*)$");
+    private static String key(Matcher m){return norm(m.group(1))+"/"+m.group(2)+"/"+m.group(4);}
+    static void observe(Target t,org.json.JSONArray rows){
+        for(int i=0;i<rows.length();i++){
+            org.json.JSONObject row=rows.optJSONObject(i);
+            if(row==null)continue;
+            String name=row.optString("filename","");
+            if(name.length()>300||name.indexOf('-')<0&&name.indexOf('–')<0||!VIDEO.matcher(name).matches())continue;
+            Matcher m=TOTAL.matcher(name);
+            if(!m.matches()||!t.names.containsKey(norm(m.group(1))))continue;
+            int ep=Integer.parseInt(m.group(3)),end=Integer.parseInt(m.group(4));
+            if(ep>0&&ep<end-1)t.totals.computeIfAbsent(key(m),k->new HashSet<>()).add(ep);
+        }
+    }
     static Match identify(Target t,String filename,long seconds){
         if(t.season<1||t.episode<1)return null;
         Matcher m=EDIT.matcher(filename.substring(0,filename.lastIndexOf('.')));
@@ -98,7 +114,10 @@ final class EpisodeEdit {
             int end=Integer.parseInt(m.group(6));
             if(end<ep)return null;
             boolean explicit=m.group().toLowerCase(Locale.ROOT).matches(".*[-–]e[0-9]+(?:[ ._–-].*)?");
-            if(explicit||end==ep+1){
+            Matcher numbered=TOTAL.matcher(filename);
+            boolean seasonTotal=end==ep+1&&numbered.matches()&&
+                t.totals.getOrDefault(key(numbered),Collections.emptySet()).size()>=2;
+            if(explicit||end==ep+1&&!seasonTotal){
                 if(!pair||end!=ep+1||season!=t.season||(!whole&&t.episode!=(first?ep:end)))return null;
             }
         }
