@@ -42,7 +42,7 @@ final class CardChecks {
         List<Cards.Pick> merged=Cards.unique(Arrays.asList(last,alternate,different));
         check(merged.size()==2&&merged.get(0)==last);
         last.describe(null,null,true,false,false);
-        check(last.name.startsWith("🟢 NAPOSLEDY")&&last.label.endsWith("🟠 Webshare / 🔵 FastShare"));
+        check(last.name.startsWith("🟢 NAPOSLEDY")&&last.label.endsWith("🟠 WS / 🔵 FS"));
         Cards.Pick fast=source("FastShare","Film SK.mkv","",9000);
         Cards.Pick web=source("Webshare","Film SK.mkv","",9000);
         Cards.Pick copy=source("FastShare","Film.SK.mkv","",9000);

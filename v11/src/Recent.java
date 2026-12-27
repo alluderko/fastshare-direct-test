@@ -7,6 +7,7 @@ final class Recent {
         return t.episode<0?"m"+t.id:"s"+t.id+"/"+t.season+"/"+t.episode;
     }
     static String file(Fast.Video v){
+        if(v.skt())return "skt/"+v.sktId+"/"+v.bytes;
         if(v.webshare())return "ws/"+v.url+"/"+v.bytes;
         String id=v.url.substring(v.url.lastIndexOf('=')+1);
         return id.matches("[0-9]+")?id+"/"+v.bytes:"";

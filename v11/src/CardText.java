@@ -105,13 +105,18 @@ final class CardText {
         // Use the playback order from Copies, including the last-played provider.
         List<String> services=new ArrayList<>();
         for(String service:p.providers){
-            String mark=service.equals("FastShare")?"🔵 ":service.equals("Webshare")?"🟠 ":"";
-            services.add(mark+service);
+            services.add(service.equals("FastShare")?"🔵 FS":service.equals("Webshare")?"🟠 WS":service.equals(Skt.NAME)?"🟢 SKT":service);
         }
         String header=row(p.last?"🟢 NAPOSLEDY":"",p.episode);
         p.name=row(header,picture.isEmpty()?p.ext:picture);
-        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,picture.isEmpty()?"":p.ext,web.fps,String.join(" / ",services))
+        p.label="🎧 "+sound+"\n"+(titles.isEmpty()?"":titles+"\n")+row("📦 "+size,rate.isEmpty()?"":"⚡ "+rate,time.isEmpty()?"":"⏱ "+time,String.join(" / ",services))
             +(original?"\n"+v.title:"");
+    }
+    static void format(Cards.Pick p){
+        String extra=row(p.name.endsWith(p.ext)?"":p.ext,p.detail.fps);
+        if(extra.isEmpty())return;
+        int split=p.label.endsWith("\n"+p.video.title)?p.label.length()-p.video.title.length()-1:p.label.length();
+        p.label=p.label.substring(0,split)+"\n"+extra+p.label.substring(split);
     }
     static List<String> languagesForSubs(MediaInfo file,MediaInfo web){
         if(!file.subs.contains("?")||web.subs.isEmpty())return file.subs;

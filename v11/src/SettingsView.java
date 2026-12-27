@@ -75,7 +75,7 @@ final class SettingsView {
         section=label("",40,TEXT,true);
         section.setSingleLine(true);
         brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.17",17,MINT,true);
+        TextView version=label("V12.18",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
@@ -240,8 +240,8 @@ final class SettingsView {
             status.setPadding(px(10),0,0,0);
             item.addView(status);
         }
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,px(55));
-        if(index>0)params.topMargin=px(8);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,px(page==Page.HOME||page==Page.DISPLAY?49:55));
+        if(index>0)params.topMargin=px(6);
         menu.addView(item,params);
         item.setOnFocusChangeListener((view,focused)->{
             if(focused){selected=index;context();}
@@ -271,6 +271,10 @@ final class SettingsView {
                 row("Účet Webshare",ws.saved()?"ULOŽENÝ":"",()->account(ws));
                 row("Skúsiť ukážku","",()->Panel.launch(activity,vault,dialog,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
                 row(Kind.INFO,"Diagnostika","INFO",false,null);
+                switchRow("SKTorrent Online",prefs.skt(),()->{
+                    prefs.skt(!prefs.skt());
+                    navigate(Page.HOME,7);
+                });
                 row("Zavrieť nastavenia","",dialog::dismiss);
                 break;
             case DISPLAY:
@@ -291,6 +295,10 @@ final class SettingsView {
                 row("Vymazať históriu","",()->confirm("Vymazať históriu?",
                     "Vymažú sa označenia naposledy prehrávaných zdrojov na tomto zariadení.",
                     "Vymazať",()->{prefs.clearRecent();Toast.makeText(activity,"História je vymazaná.",Toast.LENGTH_SHORT).show();}));
+                switchRow("Formát a FPS",prefs.format(),()->{
+                    prefs.format(!prefs.format());
+                    navigate(Page.DISPLAY,7);
+                });
                 backRow();
                 break;
             case MOBILE:
@@ -381,7 +389,7 @@ final class SettingsView {
                 break;
             case 1:
                 heading("NUVIO","Zdroje v Nuviu");
-                paragraph("Po zapnutí sa zdroje z pripojených účtov zobrazia pri tituloch v Nuviu.");
+                paragraph("Po zapnutí sa zdroje zo zapnutých služieb zobrazia pri tituloch v Nuviu.");
                 livePrimary=statusLine(MINT);
                 liveSecondary=statusLine(MUTED);
                 break;
@@ -407,6 +415,10 @@ final class SettingsView {
                 paragraph("Stav vyhľadávania v Nuviu a namerané časy.");
                 livePrimary=statusLine(MINT);
                 liveSecondary=statusLine(MUTED);
+                break;
+            case 7:
+                heading("ZDROJ","SKTorrent Online");
+                paragraph("Vyhľadáva názvy filmov a epizód na online.sktorrent.eu. Do spoločného zoznamu pridá dostupné videá bez torrentového klienta. 🟢 SKT");
                 break;
             default:
                 heading("NASTAVENIA","Návrat do Nuvia");
@@ -444,6 +456,7 @@ final class SettingsView {
         Cards.Pick sample=new Cards.Pick(video,2160,0,"",SAMPLE);
         sample.episode="S02E04";
         sample.last=true;
+        sample.detail=web;
         CardText.render(sample,web,file,prefs.audioCodecs(),prefs.filename());
 
         LinearLayout card=vertical();
@@ -453,6 +466,7 @@ final class SettingsView {
         params.topMargin=px(20);
         params.bottomMargin=px(16);
         detail.addView(card,params);
+        if(prefs.format())CardText.format(sample);
         TextView name=label(sample.name,21,TEXT,true);
         name.setPadding(0,px(9),0,0);
         card.addView(name);
@@ -475,7 +489,7 @@ final class SettingsView {
         }else if(selected==6){
             description="Odstráni označenia naposledy prehrávaných zdrojov na tejto TV.";
         }else{
-            description="Návrat do hlavných nastavení.";
+            description=selected==7?"Zobrazí formát súboru a dostupnú snímkovú frekvenciu na samostatnom riadku.":"Návrat do hlavných nastavení.";
         }
         paragraph(description);
     }
@@ -532,7 +546,7 @@ final class SettingsView {
                 break;
             case 1:
                 livePrimary.setText(prefs.cards()?"Zdroje sú zapnuté":"Zdroje sú vypnuté");
-                liveSecondary.setText(prefs.cards()?prefs.report():"Stačí účet FastShare alebo Webshare.");
+                liveSecondary.setText(prefs.cards()?prefs.report():"Zapni SKTorrent Online alebo pripoj účet.");
                 break;
             case 3:
                 livePrimary.setText(vault.saved()?"Relácia je uložená v TV":"Relácia zatiaľ nie je uložená");
@@ -541,7 +555,7 @@ final class SettingsView {
                 livePrimary.setText(ws.saved()?"Webshare je pripojený":"Webshare zatiaľ nie je pripojený");
                 break;
             case 6:
-                livePrimary.setText("FastShare "+(vault.saved()?"✓":"–")+"   ·   Webshare "+(ws.saved()?"✓":"–"));
+                livePrimary.setText("FastShare "+(vault.saved()?"✓":"–")+"   ·   Webshare "+(ws.saved()?"✓":"–")+"   ·   SKT "+(prefs.skt()?"✓":"–"));
                 liveSecondary.setText(prefs.cards()?prefs.report():"Zdroje v Nuviu sú vypnuté.");
                 break;
             default:
@@ -607,12 +621,12 @@ final class SettingsView {
             confirm("Vypnúť zdroje v Nuviu?",
                 "Vypnutie vymaže históriu zdrojov na tejto TV a obnoví režim Detail súboru.",
                 "Vypnúť zdroje",()->{prefs.cards(false);navigate(Page.HOME,1);});
-        }else if(!vault.saved()&&!ws.saved()){
+        }else if(!vault.saved()&&!ws.saved()&&!prefs.skt()){
             navigate(Page.HOME,3);
             Toast.makeText(activity,"Vyber účet FastShare alebo Webshare.",Toast.LENGTH_LONG).show();
         }else{
             confirm("Zapnúť zdroje v Nuviu?",
-                "TV načíta názvy titulov z TMDB a vyhľadá zdroje v pripojených úložiskách. Prehrávanie aj prednačítanie môžu čerpať kredit. Zvuk si vyberieš v Nuviu.",
+                "TV načíta názvy titulov z TMDB a vyhľadá zdroje v zapnutých službách vrátane SKTorrent Online, ak je povolený. Prehrávanie aj prednačítanie môžu čerpať kredit. Zvuk si vyberieš v Nuviu.",
                 "Zapnúť zdroje",()->{prefs.cards(true);navigate(Page.HOME,1);});
         }
     }
@@ -630,7 +644,7 @@ final class SettingsView {
                 ()->new Thread(()->{
                     try{
                         account.forget();
-                        if(!vault.saved()&&!ws.saved())prefs.cards(false);
+                        if(!vault.saved()&&!ws.saved()&&!prefs.skt())prefs.cards(false);
                         else {Bridge.stop();Details.clear();Lookup.live.clear();}
                         Panel.ui.post(()->{if(dialog.isShowing()&&page==Page.HOME)navigate(Page.HOME,selected);});
                     }catch(Exception e){

@@ -31,6 +31,13 @@ final class Panel {
         void report(String text){if(cards())store.edit().putString("cardStatus",text).apply();}
         int metadata(){return store.getInt("metadata",1);}
         void metadata(int mode){store.edit().putInt("metadata",mode).apply();}
+        boolean format(){return store.getBoolean("formatFps",false);}
+        void format(boolean enable){store.edit().putBoolean("formatFps",enable).apply();}
+        boolean skt(){return store.getBoolean("sktOnline",true);}
+        void skt(boolean enable){
+            store.edit().putBoolean("sktOnline",enable).apply();
+            if(!enable)Skt.live.clear();
+        }
         boolean audioCodecs(){return store.getBoolean("audioCodecs",false);}
         boolean filename(){
             return store.getBoolean("cardFilename",store.getInt("density",store.getBoolean("filename",false)?2:1)==2);
@@ -57,7 +64,7 @@ final class Panel {
         boolean cards(){return store.getBoolean("cards",false);}
         void cards(boolean enable){
             store.edit().putBoolean("cards",enable).remove("cardStatus").apply();
-            if(!enable){clearRecent();metadata(1);Bridge.stop();Details.clear();Lookup.live.clear();}
+            if(!enable){clearRecent();metadata(1);Bridge.stop();Details.clear();Lookup.live.clear();Skt.live.clear();}
         }
         public boolean filter(){return store.getBoolean("filter",true);}
         public boolean save(boolean value){return store.edit().putBoolean("filter",value).commit();}
@@ -93,7 +100,7 @@ final class Panel {
     }
     static void error(Activity a,String msg){
         if(!active(a))return;
-        try{new AlertDialog.Builder(a).setTitle("NuvioCine V12.17").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
+        try{new AlertDialog.Builder(a).setTitle("NuvioCine V12.18").setMessage(msg).setPositiveButton("Zavrieť",null).show();}
         catch(RuntimeException ignored){}
     }
     static Dialog login(Activity a,Vault vault,Dialog parent){

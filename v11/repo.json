@@ -1,6 +1,6 @@
 {
   "name": "NuvioCine",
-  "description": "V12.17 · Úložisko na konci technických údajov, jednoduchšie karty bez Fusion.",
+  "description": "V12.18 · Kompaktné karty FS / WS / SKT, voliteľný formát a FPS, skúšobný SKTorrent Online.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

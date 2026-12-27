@@ -10,7 +10,7 @@ import java.util.regex.*;
 final class Reader implements Closeable {
     static final String DEMO="https://developer.mozilla.org/shared-assets/videos/flower.mp4";
     private final String url;
-    private final boolean ws;
+    private final boolean ws,skt;
     final String bitrate;
     interface Connector { HttpsURLConnection open(URL url)throws IOException; }
     private final Connector connector;
@@ -29,7 +29,11 @@ final class Reader implements Closeable {
         this.connector=connector;
         this.bitrate=file.bitrate();
         ws=Webshare.NAME.equals(file.provider);
-        if(ws){
+        skt=file.skt();
+        if(skt){
+            try{if(token!=null||!Skt.host(new URI(file.url)))throw new IOException();}
+            catch(Exception e){throw new Fast.Problem("Neplatná adresa SKTorrent Online.");}
+        }else if(ws){
             try{if(token!=null||!Webshare.host(new URI(file.url)))throw new IOException();}
             catch(Exception e){throw new Fast.Problem("Neplatná adresa Webshare.");}
         }else if(!(DEMO.equals(file.url)&&token==null)&&!(Fast.allowed(file.url)&&Fast.validSession(token)))
@@ -64,13 +68,14 @@ final class Reader implements Closeable {
         URI target=new URI(url);
         for(int hops=0;hops<4;hops++){
             if(closed)throw new IOException();
-            if(ws?!Webshare.host(target):session!=null?!Fast.dataHost(target):!DEMO.equals(target.toString()))
+            if(skt?!Skt.host(target):ws?!Webshare.host(target):session!=null?!Fast.dataHost(target):!DEMO.equals(target.toString()))
                 throw new Fast.Problem("P11 · Presmerovanie mimo povoleného servera. Prehrávanie zastavené.");
             conn=connector.open(target.toURL());
             conn.setInstanceFollowRedirects(false);conn.setUseCaches(false);
             conn.setConnectTimeout(8000);conn.setReadTimeout(12000);
             conn.setRequestProperty("Accept-Encoding","identity");
             conn.setRequestProperty("Range","bytes="+at+"-");
+            if(skt)conn.setRequestProperty("Referer",Skt.BASE+"/");
             if(session!=null)conn.setRequestProperty("Cookie","FASTSHARE="+session);
             requests++;int code=conn.getResponseCode();lastStatus=code;
             if(code>=300&&code<400){

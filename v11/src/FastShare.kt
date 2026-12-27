@@ -40,7 +40,7 @@ class Probe(private val context: Context) : TmdbProvider() {
     @Suppress("UNCHECKED_CAST")
     override fun load(url: String?, c: Continuation<*>?): Any? {
         if (url == null || c == null || !url.matches(Regex("https://www\\.themoviedb\\.org/(movie|tv)/[0-9]{1,10}"))) return null
-        if (!Panel.Pref(context).cards() || (!Vault(context).saved() && !Vault(context,true).saved())) return null
+        if (!Panel.Pref(context).cards() || (!Panel.Pref(context).skt() && !Vault(context).saved() && !Vault(context,true).saved())) return null
         Panel.Pref(context).report("C1 · načítanie titulu z TMDB")
         val id = url.substringAfterLast("/").toIntOrNull() ?: return null
         Lookup.live.warm(id, url.contains("/tv/"))
@@ -66,12 +66,13 @@ class Probe(private val context: Context) : TmdbProvider() {
         val prefs = Panel.Pref(context)
         val vault = Vault(context)
         val ws = Vault(context,true)
-        if (link == null || !prefs.cards() || (!vault.saved() && !ws.saved())) return false
+        if (link == null || !prefs.cards() || (!prefs.skt() && !vault.saved() && !ws.saved())) return false
         var history = ""
         var count = 0
         val start = System.nanoTime()
         var searchMs = 0L
         var titleTime = ""
+        var sktStatus = ""
         try {
             prefs.report("C4 · vyhľadávanie zdrojov")
             val t = Cards.Target(data)
@@ -81,14 +82,32 @@ class Probe(private val context: Context) : TmdbProvider() {
             val access = prefs.access(vault)
             val filter = prefs.filter()
             val batch = Details.Batch(access)
-            var picks = Lookup.live.find(t, vault.saved(), ws.saved()) { early -> batch.startPages(early) }
+            val tasks = mutableListOf<Skt.Task>()
+            if (prefs.skt()) tasks.add(Skt.live.start(data, t.recent, t.query(), Skt.Session()))
+            var picks = if (vault.saved() || ws.saved()) Lookup.live.find(t, vault.saved(), ws.saved()) { early -> batch.startPages(early) }
+                        else emptyList<Cards.Pick>()
+            if (tasks.isNotEmpty() && prefs.skt()) {
+                t.names.values.firstOrNull { Cards.norm(it) != t.key }?.let {
+                    tasks.add(Skt.live.start(data, t.recent, t.query(it), Skt.Session()))
+                }
+            }
             searchMs = (System.nanoTime() - start) / 1000000L
             if (picks.isNotEmpty() && prefs.cards()) {
                 prefs.report("C6 · ${titleTime}hľadanie $searchMs ms · načítavam stopy")
                 picks = batch.finish(picks, filter, prefs.audioCodecs(), prefs.filename())
             }
-            if (picks.isEmpty()) prefs.report("C5 · ${titleTime}hľadanie $searchMs ms · bez zdrojov")
-            if (picks.isEmpty() || !prefs.cards() || (!vault.saved() && !ws.saved())) return false
+            if (tasks.isNotEmpty() && prefs.skt() && prefs.cards()) {
+                Skt.await(tasks, start, picks.isEmpty(), t.recent)
+                if (prefs.skt()) {
+                    try {
+                        picks = Skt.merge(t, picks, tasks, prefs.audioCodecs(), prefs.filename())
+                        sktStatus = Skt.diagnostic(tasks)
+                    } catch (_: Exception) { sktStatus = " · SKT chyba spracovania" }
+                }
+            }
+            if (prefs.format()) picks.forEach { CardText.format(it) }
+            if (picks.isEmpty()) prefs.report("C5 · ${titleTime}hľadanie $searchMs ms · bez zdrojov$sktStatus")
+            if (picks.isEmpty() || !prefs.cards() || (!prefs.skt() && !vault.saved() && !ws.saved())) return false
             prefs.report("C6 · príprava zdrojov")
             history = when {
                 picks.firstOrNull()?.last == true -> "naposledy na 1. mieste"
@@ -96,8 +115,11 @@ class Probe(private val context: Context) : TmdbProvider() {
                 else -> "bez záznamu na tejto TV"
             }
             val bridge = Bridge.obtain { file ->
-                if (!prefs.cards() || (!vault.saved() && !ws.saved())) throw java.io.IOException()
-                if (file.webshare()) {
+                if (!prefs.cards() || (!prefs.skt() && !vault.saved() && !ws.saved())) throw java.io.IOException()
+                if (file.skt()) {
+                    if (!prefs.skt()) throw java.io.IOException()
+                    Reader(file, null)
+                } else if (file.webshare()) {
                     try {
                         Reader(file.playback(ws.read()), null)
                     } catch (e: Exception) {
@@ -108,7 +130,7 @@ class Probe(private val context: Context) : TmdbProvider() {
             }
             for (p in picks) {
                 val account = if (p.video.webshare()) ws else vault
-                if (!account.saved()) continue
+                if (if (p.video.skt()) !prefs.skt() else !account.saved()) continue
                 val item = Recent.file(p.video)
                 val local = bridge.add(p.video) { prefs.played(key, item) }
                 val entry = ExtractorLink(p.name, p.label, local, "", p.quality,
@@ -121,7 +143,7 @@ class Probe(private val context: Context) : TmdbProvider() {
         }
         if (count > 0) {
             val infoMs = (System.nanoTime() - start) / 1000000L - searchMs
-            prefs.report("C7 · $history · $count zdrojov · ${titleTime}hľadanie $searchMs ms · príprava $infoMs ms")
+            prefs.report("C7 · $history · $count zdrojov · ${titleTime}hľadanie $searchMs ms · príprava $infoMs ms$sktStatus")
         }
         return count > 0
     }

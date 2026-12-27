@@ -136,7 +136,7 @@ final class Lookup {
                 translations.add(episodeJob);
             }
         }
-        boolean seekLast=!t.recent.isEmpty()&&(t.recent.startsWith("ws/")?web:fast);
+        boolean seekLast=!t.recent.isEmpty()&&!t.recent.startsWith("skt/")&&(t.recent.startsWith("ws/")?web:fast);
         long cutoff=limit;
         Set<Job<String>> read=new HashSet<>();
         List<String> raw=new ArrayList<>(),wsRaw=new ArrayList<>();
