@@ -1,9 +1,9 @@
 [
   {
-    "name": "NuvioCine V12.12",
+    "name": "NuvioCine V12.13",
     "internalName": "FastShareDirectV11",
-    "version": 132,
-    "description": "V12.12 · Alternatívne názvy a číslovanie epizód, zvuk na samostatnom riadku.",
+    "version": 133,
+    "description": "V12.13 · Vyhľadávanie epizód bez čísla série podľa názvu príbehu a dĺžky.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.12.cs3",
-    "fileSize": 110737
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.13.cs3",
+    "fileSize": 111524
   }
 ]

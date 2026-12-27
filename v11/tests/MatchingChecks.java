@@ -29,6 +29,24 @@ final class MatchingChecks {
         check(Cards.select(t,response(file(11,doubleBill,5))).isEmpty());
         check(Cards.select(t,response(file(12,"Space Stories S02E03-E04 Another World - The Red Planet.mkv",44))).size()==1);
     }
+    static void storyOnly()throws Exception{
+        Cards.Target t=new Cards.Target(Cards.encode("Mr. Bean: The Animated Series",2002,1,6,11,45,"Bean's Bounty",null));
+        String title="Mr.-Bean-animovaný---04-Beans-bounty.avi";
+        String raw=response(file(51,title,11),file(52,title,43),file(53,"Mr Bean 04 Beans bounty.avi",11),
+            file(54,"Mr Bean animovaný 04 Another Story.avi",11),file(55,"Mr Bean animovaný S01E04 Beans bounty.avi",11),
+            file(56,"Mr Bean animovaný 04 Beans bounty trailer.avi",11),file(57,title,0));
+        Lookup lookup=new Lookup(new Lookup.Source(){
+            public String search(String q)throws Exception{return q.equalsIgnoreCase("Mr Bean animovany")?raw:response();}
+            public List<String> titles(String p,String lang){return Collections.emptyList();}
+        });
+        try{
+            List<Cards.Pick> hits=lookup.find(t);
+            check(hits.size()==1&&hits.get(0).video.url.endsWith("=51")&&hits.get(0).episode.equals("S01E06"));
+        }finally{lookup.clear();}
+        Cards.Target other=new Cards.Target(Cards.encode("Space Stories",2018,2,4,22,789,"The Red Planet",null));
+        check(Cards.select(other,response(file(58,"Space Stories - The Red Planet.mkv",22),
+            file(59,"Space Stories - 04 - The Red Planet Returns.mkv",22))).size()==1);
+    }
     static void bean()throws Exception{
         String pair="Mr. Bean_ Animované příběhy III (1) Konec hry - Zvláštní zásilka (576p_25fps_H264).mp4";
         String single="Mr. Bean - Animované příběhy S03E01-26 2004 CZ dab 1080p - Konec hry.mp4";
@@ -73,6 +91,7 @@ final class MatchingChecks {
         lateRecent();
         bean();
         alternateNumbering();
+        storyOnly();
         String title="Lucy Shimmers and the Prince of Peace";
         Cards.Target lucy=new Cards.Target(Cards.encode(title,2020,null,null,88));
         JSONObject badCopy=file(34714413,title+" (2020) CZ Dabing.mp4",87);

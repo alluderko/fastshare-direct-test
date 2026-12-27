@@ -124,6 +124,8 @@ final class Lookup {
         String path=(show?"/tv/":"/movie/")+t.id;
         Work work=new Work(fast,web);
         add(work,t.query());
+        String animation=EpisodeEdit.animationBase(t);
+        if(!animation.isEmpty())add(work,animation+" animovany");
         List<Job<List<String>>> translations=new ArrayList<>();
         Job<List<String>> episodeJob=null;
         if(t.id>0){

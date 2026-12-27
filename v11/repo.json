@@ -1,6 +1,6 @@
 {
-  "name": "NuvioCine V12.12",
-  "description": "V12.12 · Alternatívne názvy a číslovanie epizód, zvuk na samostatnom riadku.",
+  "name": "NuvioCine V12.13",
+  "description": "V12.13 · Vyhľadávanie epizód bez čísla série podľa názvu príbehu a dĺžky.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

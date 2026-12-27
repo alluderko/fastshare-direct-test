@@ -18,6 +18,44 @@ final class EpisodeEdit {
         if(n<2||n>=ROMAN.length||token.startsWith("0"))return "";
         return name.substring(0,space+1)+(token.matches("[0-9]+")?ROMAN[n].toUpperCase(Locale.ROOT):Integer.toString(n));
     }
+    private static final Pattern ANIMATION=Pattern.compile(" (?:the animated series|animated series|animated|animovany(?: serial)?|animovane pribehy)$");
+    static String animationBase(Target t){
+        if(t.season>0)for(String alias:t.names.keySet()){
+            Matcher m=ANIMATION.matcher(alias);
+            if(m.find()&&m.start()>=3)return alias.substring(0,m.start());
+        }
+        return "";
+    }
+    private static final Pattern INFO=Pattern.compile(" animovan[ay] (?:komedie |komedia |rodinny |dobrodruzny |fantasy |drama )+[a-z ]{2,40} (?:19|20)[0-9]{2} id [0-9]+$");
+    // A bare upload number is not a season/episode identifier. Require a full
+    // story title and a compatible single-episode runtime instead.
+    static Match story(Target t,String stem,long seconds){
+        if(t.season<=0||t.episode<=0||t.episodeNames.isEmpty()||t.minutes<=0||seconds<=0||
+            Math.abs(seconds-60L*t.minutes)>Math.max(75,10L*t.minutes)||
+            Match.BAD.matcher(stem).find()||Match.TV.matcher(stem).find()||Match.year(stem,t.year,t.airYear)<0)return null;
+        String base=animationBase(t);
+        String clean=INFO.matcher(stem).replaceFirst("");
+        String head="";
+        for(String alias:t.names.keySet()){
+            if(alias.length()>head.length()&&clean.startsWith(alias+" ")&&
+               (base.isEmpty()||!alias.equals(base)))head=alias;
+        }
+        if(!base.isEmpty()&&clean.startsWith(base+" ")){
+            String shortTitle=base+" animovany";
+            if(clean.startsWith(shortTitle+" ")&&head.length()<shortTitle.length())head=shortTitle;
+            if(head.isEmpty()&&clean.matches(".* animovany(?: by [a-z0-9]+)?$")){
+                head=base;clean=clean.replaceFirst(" animovany(?: by [a-z0-9]+)?$","");
+            }
+        }
+        if(head.isEmpty()||clean.length()<=head.length())return null;
+        String tail=clean.substring(head.length()+1).replaceFirst("^[0-9]{1,3} +","");
+        for(String story:t.episodeNames){
+            if(story.length()<5||story.matches("[0-9 ]+")||Titles.conflict(t,story))continue;
+            String name=story.replace(" s ","s ");
+            if(tail.equals(story)||tail.equals(name))return new Match(55," ");
+        }
+        return null;
+    }
     private static final Pattern EDIT=Pattern.compile(
         "(?i)^(.+?)[ ._–-]+(?:([ivx]{1,5}|[0-9]{1,2})[ ._]*[(]([0-9]{1,3})[)]|s([0-9]{1,2})e([0-9]{1,3})[-–]e?([0-9]{1,3}))(?:[ ._–-]+(.*))?$");
     private static final Pattern CUT=Pattern.compile(" +[-–] +| +/ +");

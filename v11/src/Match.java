@@ -30,7 +30,7 @@ final class Match {
                 if(season<=0)return null;
                 stem=stem.substring(0,verbose.start())+" s"+season+"e"+verbose.group(2)+stem.substring(verbose.end());
                 stem=stem.trim();
-            }
+            }else return EpisodeEdit.story(t,stem,seconds);
         }
         return identify(t,stem,seconds);
     }
