@@ -101,7 +101,7 @@ final class Fast {
             }
             return resolved;
         }
-        String sktId="";
+        String sktId="",sktRef=Skt.BASE+"/",sktCookie="";
         boolean skt(){return Skt.NAME.equals(provider)&&sktId.matches("[0-9]{1,10}");}
         boolean webshare(){return Webshare.NAME.equals(provider)&&Webshare.id(url);}
         String bitrate(){return bitrate(seconds);}

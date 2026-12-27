@@ -1,6 +1,6 @@
 {
   "name": "NuvioCine",
-  "description": "V12.18 · Kompaktné karty FS / WS / SKT, voliteľný formát a FPS, skúšobný SKTorrent Online.",
+  "description": "V12.19 · SKTorrent Online · obnovenie odkazu po 404, zachovanie relácie a test na TV.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

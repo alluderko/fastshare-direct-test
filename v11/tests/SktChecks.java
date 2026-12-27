@@ -17,9 +17,45 @@ final class SktChecks {
         }
         long size(String url){check(url.equals(media));return StreamChecks.video.length;}
     }
+    static class Changed extends Skt.Session {
+        String replacement=html.replace("/42/demo","/42/refreshed");
+        int searches,details;
+        String get(String url)throws Exception{
+            if(url.contains("search_query"))return searches++==0?html:replacement;
+            details++;
+            if(url.endsWith("/demo")){status="video HTTP 404";throw new Skt.Missing();}
+            check(url.endsWith("/refreshed"));
+            return "<source src='"+media+"' label='720p'>";
+        }
+        long size(String url){check(ref.endsWith("/42/refreshed"));return StreamChecks.video.length;}
+    }
+    static void refresh(Target film)throws Exception{
+        check(Skt.Session.missing(java.net.URI.create(Skt.BASE+"/error/video_missing")));
+        check(!Skt.Session.missing(java.net.URI.create(Skt.BASE+"/login")));
+        check(!Skt.Session.missing(java.net.URI.create("https://other.invalid/error/video_missing")));
+        Changed s=new Changed();
+        s.remember(Collections.singletonMap("set-cookie",Arrays.asList("other=value","AVS=demo; path=/")));
+        check(s.cookie.equals("AVS=demo"));
+        List<Skt.Item> out=Skt.search(film,"Elf",s);
+        check(out.size()==1&&s.searches==2&&s.details==2);
+        Fast.Video v=out.get(0).pick(film).video;
+        StreamChecks.Origin o=new StreamChecks.Origin();o.expectedUrl=media;o.cookie="AVS=demo";
+        try(Reader r=new Reader(v,null,o)){check(r.prepare(0)==StreamChecks.video.length);}
+        o.expectedUrl="https://cdn.sktorrent.eu/media/a.mp4";o.cookie=null;
+        javax.net.ssl.HttpsURLConnection c=o.open(new java.net.URL(o.expectedUrl));
+        Skt.headers(c,v.sktRef,v.sktCookie);
+        check(c.getRequestProperty("Cookie")==null&&c.getRequestProperty("Referer").equals(Skt.BASE+"/"));
+        for(String changed:new String[]{html, s.replacement.replace("/42/","/43/"),
+            s.replacement.replace("2003","2004"),s.replacement.replace("32:45","36:12")}){
+            Changed invalid=new Changed();invalid.replacement=changed;
+            check(Skt.search(film,"Elf",invalid).isEmpty()&&invalid.searches==2&&invalid.details==1);
+        }
+        System.out.println("SKT stale link recovery, ID, title, duration, session and origin checks OK");
+    }
     static void run()throws Exception{
         String data=encode("Elf",2003,null,null,97,42,null,null);
         Target film=new Target(data);
+        refresh(film);
         Skt.Hit hit=Skt.parse(html).get(0);
         check(hit.seconds==5565&&Skt.match(film,hit)!=null);
         check(Skt.match(new Target(encode("Elf",2024,null,null,97)),hit)==null);

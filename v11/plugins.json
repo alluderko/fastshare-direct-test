@@ -2,8 +2,8 @@
   {
     "name": "NuvioCine",
     "internalName": "FastShareDirectV11",
-    "version": 138,
-    "description": "V12.18 · Kompaktné karty FS / WS / SKT, voliteľný formát a FPS, skúšobný SKTorrent Online.",
+    "version": 139,
+    "description": "V12.19 · SKTorrent Online · obnovenie odkazu po 404, zachovanie relácie a test na TV.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.18.cs3",
-    "fileSize": 117523
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.19.cs3",
+    "fileSize": 119141
   }
 ]

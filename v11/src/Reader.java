@@ -11,6 +11,7 @@ final class Reader implements Closeable {
     static final String DEMO="https://developer.mozilla.org/shared-assets/videos/flower.mp4";
     private final String url;
     private final boolean ws,skt;
+    private final String sktRef,sktCookie;
     final String bitrate;
     interface Connector { HttpsURLConnection open(URL url)throws IOException; }
     private final Connector connector;
@@ -29,7 +30,7 @@ final class Reader implements Closeable {
         this.connector=connector;
         this.bitrate=file.bitrate();
         ws=Webshare.NAME.equals(file.provider);
-        skt=file.skt();
+        skt=file.skt();sktRef=file.sktRef;sktCookie=file.sktCookie;
         if(skt){
             try{if(token!=null||!Skt.host(new URI(file.url)))throw new IOException();}
             catch(Exception e){throw new Fast.Problem("Neplatná adresa SKTorrent Online.");}
@@ -75,7 +76,7 @@ final class Reader implements Closeable {
             conn.setConnectTimeout(8000);conn.setReadTimeout(12000);
             conn.setRequestProperty("Accept-Encoding","identity");
             conn.setRequestProperty("Range","bytes="+at+"-");
-            if(skt)conn.setRequestProperty("Referer",Skt.BASE+"/");
+            if(skt)Skt.headers(conn,sktRef,sktCookie);
             if(session!=null)conn.setRequestProperty("Cookie","FASTSHARE="+session);
             requests++;int code=conn.getResponseCode();lastStatus=code;
             if(code>=300&&code<400){

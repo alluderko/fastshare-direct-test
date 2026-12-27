@@ -42,7 +42,7 @@ final class Skt {
             long seconds=(time.group(1)==null?0:3600*Long.parseLong(time.group(1)))+
                 60*Long.parseLong(time.group(2))+Long.parseLong(time.group(3));
             String name=decode(title.group(1)).replaceAll("[\\p{Cntrl}\\p{Cf}]"," ");
-            if(seconds>0&&name.length()<=290)hits.add(new Hit(link.group(1),link.group(2),name,seconds));
+            if(seconds>0&&name.length()<=290)hits.add(new Hit(decode(link.group(1)),link.group(2),name,seconds));
         }
         return hits;
     }
@@ -60,30 +60,68 @@ final class Skt {
         }
         return out;
     }
+    static final class Missing extends IOException {}
+    // Only the original website may receive its short-lived anonymous session.
+    static void headers(HttpsURLConnection c,String ref,String cookie){
+        URL url=c.getURL();
+        boolean own="online.sktorrent.eu".equalsIgnoreCase(url.getHost())&&"https".equals(url.getProtocol())&&
+            (url.getPort()==-1||url.getPort()==443)&&url.getUserInfo()==null;
+        c.setRequestProperty("Referer",own?ref:BASE+"/");
+        if(own&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
+    }
     // A session is scoped to one public search. No storage credentials or shared cookie jar.
     static class Session {
         String cookie="",ref=BASE+"/";
+        boolean renewed;
+        int timeout=3500;
         volatile String status="čakám";
         HttpsURLConnection open(String url,boolean media)throws Exception{
             URI uri=URI.create(url);
             if(!host(uri))throw new IOException();
             HttpsURLConnection c=(HttpsURLConnection)new URL(uri.toASCIIString()).openConnection();
             c.setInstanceFollowRedirects(false);c.setUseCaches(false);
-            c.setConnectTimeout(2200);c.setReadTimeout(2600);
-            c.setRequestProperty("Referer",ref);
-            if(!media&&!cookie.isEmpty()&&url.startsWith(BASE+"/"))c.setRequestProperty("Cookie",cookie);
+            c.setConnectTimeout(timeout);c.setReadTimeout(timeout);
+            headers(c,ref,cookie);
             return c;
         }
-        String get(String url)throws Exception{
+        void remember(Map<String,List<String>> fields){
+            for(Map.Entry<String,List<String>> entry:fields.entrySet()){
+                if(!"Set-Cookie".equalsIgnoreCase(entry.getKey())||entry.getValue()==null)continue;
+                for(String value:entry.getValue()){
+                    String pair=value.split(";",2)[0].trim();
+                    if(pair.matches("AVS=[a-zA-Z0-9,-]{1,160}"))cookie=pair;
+                }
+            }
+        }
+        String get(String url)throws Exception{return page(url,2);}
+        static boolean missing(URI next){
+            return BASE.equals(next.getScheme()+"://"+next.getRawAuthority())&&
+                "/error/video_missing".equals(next.getPath());
+        }
+        String page(String url,int hops)throws Exception{
+            if(!url.startsWith(BASE+"/"))throw new IOException();
             HttpsURLConnection c=open(url,false);
             try{
                 int code=c.getResponseCode();
+                remember(c.getHeaderFields());
+                if(code>=300&&code<400&&hops>0&&c.getHeaderField("Location")!=null){
+                    URI next=URI.create(url).resolve(c.getHeaderField("Location"));
+                    if(missing(next)){
+                        status="video_missing (404)";throw new Missing();
+                    }
+                    if(next.getPath().matches("/login(/.*)?")){
+                        status="presmerovanie na prihlásenie";throw new IOException();
+                    }
+                    if(next.getPath().startsWith("/video/")||next.getPath().equals("/search/videos")){
+                        c.disconnect();return page(next.toASCIIString(),hops-1);
+                    }
+                }
                 if(code!=200){
-                    status=(url.startsWith(BASE+"/video/")?"video ":"hľadanie ")+"HTTP "+code;
+                    boolean video=url.startsWith(BASE+"/video/");
+                    status=(video?"video ":"hľadanie ")+"HTTP "+code;
+                    if(video&&code==404)throw new Missing();
                     throw new IOException();
                 }
-                String raw=c.getHeaderField("Set-Cookie");
-                if(raw!=null&&raw.split(";",2)[0].matches("AVS=[a-zA-Z0-9,-]{1,160}"))cookie=raw.split(";",2)[0];
                 ByteArrayOutputStream data=new ByteArrayOutputStream();
                 try(InputStream in=c.getInputStream()){
                     byte[] b=new byte[8192];int n;
@@ -95,6 +133,28 @@ final class Skt {
                 return data.toString("UTF-8");
             }finally{c.disconnect();}
         }
+        String detail(String search,Hit hit)throws Exception{
+            ref=search;
+            String address=BASE+hit.path;
+            try{
+                String html=get(address);
+                ref=URI.create(address).toASCIIString();
+                return html;
+            }catch(Missing missing){
+                if(renewed)throw missing;
+                renewed=true;
+                ref=BASE+"/";
+                for(Hit next:parse(get(search))){
+                    if(!hit.id.equals(next.id)||!hit.title.equals(next.title)||hit.seconds!=next.seconds||
+                        hit.path.equals(next.path))continue;
+                    ref=search;
+                    String html=get(BASE+next.path);
+                    ref=URI.create(BASE+next.path).toASCIIString();
+                    return html;
+                }
+                throw missing;
+            }
+        }
         long size(String url)throws Exception{
             for(int i=0;i<4;i++){
                 HttpsURLConnection c=open(url,true);
@@ -102,9 +162,10 @@ final class Skt {
                     c.setRequestProperty("Range","bytes=0-0");c.setRequestProperty("Accept-Encoding","identity");
                     int code=c.getResponseCode();
                     if(code>=300&&code<400){url=URI.create(url).resolve(c.getHeaderField("Location")).toString();continue;}
+                    if(code!=206){status="MP4 HTTP "+code;return 0;}
                     String type=c.getContentType();
                     if(type==null||!(type.startsWith("video/")||type.startsWith("application/octet-stream")))return 0;
-                    return code==206?Reader.checkRange(c.getHeaderField("Content-Range"),0):0;
+                    return Reader.checkRange(c.getHeaderField("Content-Range"),0);
                 }finally{c.disconnect();}
             }
             return 0;
@@ -112,11 +173,12 @@ final class Skt {
     }
     static final class Item {
         final Hit hit;final String url;final long bytes;final int height;
-        Item(Hit h,String u,long n,int res){hit=h;url=u;bytes=n;height=res;}
+        final String ref,cookie;
+        Item(Hit h,String u,long n,int res,Session s){hit=h;url=u;bytes=n;height=res;ref=s.ref;cookie=s.cookie;}
         Pick pick(Target t){
             Match m=match(t,hit);if(m==null)return null;
             Fast.Video v=new Fast.Video(hit.title+".mp4",url,bytes,hit.seconds,NAME,"");
-            v.sktId=hit.id;
+            v.sktId=hit.id;v.sktRef=ref;v.sktCookie=cookie;
             Pick p=new Pick(v,height,m.points,"",m.rest);
             if(t.episode>=0)p.episode=String.format(Locale.ROOT,"S%02dE%02d",t.season,t.episode);
             if(m.part>0)p.episode+=" · "+m.part+". príbeh z 2";
@@ -145,21 +207,33 @@ final class Skt {
             if(seen.size()>=2||Thread.currentThread().isInterrupted())break;
             if(match(t,h)==null||!seen.add(h.id))continue;
             try{
-                s.ref=search;
                 s.status="overujem video";
-                Map<String,Integer> sources=sources(s.get(BASE+h.path));
-                s.ref=BASE+"/";
+                Map<String,Integer> sources=sources(s.detail(search,h));
                 s.status=sources.isEmpty()?"bez MP4":"nedostupné MP4";
                 List<String> urls=new ArrayList<>(sources.keySet());
                 urls.sort(Comparator.comparingInt((String u)->sources.get(u)).reversed());
                 for(String url:urls){
-                    long n=s.size(url);
-                    if(n>0&&n<=1000000000000L){out.add(new Item(h,url,n,sources.get(url)));break;}
+                    long n;
+                    try{n=s.size(url);}catch(IOException e){continue;}
+                    if(n>0&&n<=1000000000000L){out.add(new Item(h,url,n,sources.get(url),s));break;}
                 }
             }catch(Exception ignored){if(s.status.equals("overujem video"))s.status="chyba videa";}
         }
         if(!out.isEmpty())s.status="overené";
         return out;
+    }
+    static String test(){
+        Session s=new Session();s.timeout=8500;
+        try{
+            Target t=new Target(encode("Elf",2003,null,null,97));
+            List<Item> found=search(t,"Elf",s);
+            if(found.isEmpty())return "SKT · "+s.status;
+            Pick p=found.get(0).pick(t);
+            s.status="čítanie MP4";
+            try(Reader reader=new Reader(p.video,null)){
+                return reader.prepare(0)==p.video.bytes?"SKT OK · MP4 odpovedá, prvý bajt načítaný":"SKT · nesúhlasí veľkosť";
+            }
+        }catch(Exception e){return "SKT · "+(s.status.equals("čakám")?"chyba spojenia":s.status);}
     }
     private final ThreadPoolExecutor pool=new ThreadPoolExecutor(2,2,5,SECONDS,new ArrayBlockingQueue<>(4),
         r->{Thread w=new Thread(r,"NuvioCine-SKT");w.setDaemon(true);return w;});

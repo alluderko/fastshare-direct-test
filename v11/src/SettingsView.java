@@ -48,6 +48,8 @@ final class SettingsView {
     private boolean pairing, accountSaved;
     private Page page=Page.HOME, previous;
     private int selected, previousSelection;
+    private String sktTest="";
+    private Thread sktWorker;
     private String confirmTitle, confirmMessage, confirmAction, alternateAction;
     private Runnable confirmed, alternate;
 
@@ -75,7 +77,7 @@ final class SettingsView {
         section=label("",40,TEXT,true);
         section.setSingleLine(true);
         brand.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView version=label("V12.18",17,MINT,true);
+        TextView version=label("V12.19",17,MINT,true);
         version.setPadding(px(15),px(7),px(15),px(7));
         version.setBackground(shape(PANEL,BORDER,8,1));
         brand.addView(version);
@@ -110,6 +112,7 @@ final class SettingsView {
         dialog.setContentView(root);
         dialog.setOnDismissListener(d->{
             Panel.ui.removeCallbacks(tick);
+            if(sktWorker!=null)sktWorker.interrupt();
             if(login!=null)login.dismiss();
             if(web!=null)web.close();
             if(Panel.shown==dialog)Panel.shown=null;
@@ -270,7 +273,7 @@ final class SettingsView {
                 row("Účet FastShare",vault.saved()?"ULOŽENÝ":"",()->account(vault));
                 row("Účet Webshare",ws.saved()?"ULOŽENÝ":"",()->account(ws));
                 row("Skúsiť ukážku","",()->Panel.launch(activity,vault,dialog,new Fast.Video("Ukážka",Reader.DEMO,-1),false,true));
-                row(Kind.INFO,"Diagnostika","INFO",false,null);
+                row(Kind.INFO,"Diagnostika","TEST SKT",false,this::testSkt);
                 switchRow("SKTorrent Online",prefs.skt(),()->{
                     prefs.skt(!prefs.skt());
                     navigate(Page.HOME,7);
@@ -343,7 +346,7 @@ final class SettingsView {
             case MODE: hint=selected==mode()?"Aktívny režim":"OK  Vybrať režim";break;
             case SWITCH: hint="OK  Prepnúť";break;
             case BACK: hint="OK  Vrátiť sa";break;
-            case INFO: hint="Stav vidíš vpravo";break;
+            case INFO: hint="OK  Otestovať SKTorrent Online";break;
             default: hint=page==Page.CONFIRM?"OK  Potvrdiť":"OK  Vykonať";
         }
         footer.setText("↑ ↓  Pohyb     •     "+hint+"     •     "+
@@ -412,7 +415,7 @@ final class SettingsView {
                 break;
             case 6:
                 heading("DIAGNOSTIKA","Posledný stav");
-                paragraph("Stav vyhľadávania v Nuviu a namerané časy.");
+                paragraph("OK otestuje SKTorrent Online na filme Elf (2003) bez prihlásenia. Overí dostupnosť MP4 bez spustenia filmu a zápisu do histórie.");
                 livePrimary=statusLine(MINT);
                 liveSecondary=statusLine(MUTED);
                 break;
@@ -518,6 +521,23 @@ final class SettingsView {
         liveSecondary.setEllipsize(TextUtils.TruncateAt.END);
     }
 
+    private void testSkt(){
+        if(sktWorker!=null)return;
+        sktTest="SKT · testujem spojenie…";
+        refresh();
+        sktWorker=new Thread(()->{
+            String result=Skt.test();
+            Panel.ui.post(()->{
+                sktWorker=null;
+                if(dialog.isShowing()){
+                    sktTest=result;
+                    if(page==Page.HOME&&selected==6)refresh();
+                }
+            });
+        },"NuvioCine-SKT-test");
+        sktWorker.start();
+    }
+
     private void refresh(){
         if(page==Page.MOBILE){
             long remaining=Math.max(0,(expires-SystemClock.elapsedRealtime()+999)/1000);
@@ -556,7 +576,7 @@ final class SettingsView {
                 break;
             case 6:
                 livePrimary.setText("FastShare "+(vault.saved()?"✓":"–")+"   ·   Webshare "+(ws.saved()?"✓":"–")+"   ·   SKT "+(prefs.skt()?"✓":"–"));
-                liveSecondary.setText(prefs.cards()?prefs.report():"Zdroje v Nuviu sú vypnuté.");
+                liveSecondary.setText(sktTest.isEmpty()?(prefs.cards()?prefs.report():"Zdroje v Nuviu sú vypnuté."):sktTest);
                 break;
             default:
                 break;

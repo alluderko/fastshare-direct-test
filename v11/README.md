@@ -1,10 +1,10 @@
-# NuvioCine V12.18 pre Nuvio TV 1.1.1
+# NuvioCine V12.19 pre Nuvio TV 1.1.1
 
 Experimentálny doplnok CS3 pre Android TV. Cez Testovať nastavíš účet a môžeš vyskúšať samostatný prehrávač. Voliteľne sprístupníš zdroje aj na kartách filmov a seriálov. V diagnostike tlačidla Testovať sa môže zobraziť nula streamov, keďže otvára nastavenia.
 
 ## Aktualizácia z V11 alebo V12
 
-V časti Pluginy použi kruhovú šípku pri pôvodnom repozitári FastShare Direct. Na kartách aj v zozname poskytovateľov sa zobrazuje NuvioCine. Verziu V12.18 skontroluj cez Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
+V časti Pluginy použi kruhovú šípku pri pôvodnom repozitári FastShare Direct. Na kartách aj v zozname poskytovateľov sa zobrazuje NuvioCine. Verziu V12.19 skontroluj cez Testovať. Identifikátor doplnku a URL repozitára ostali rovnaké.
 
 ## Ovládanie nastavení
 
@@ -23,9 +23,13 @@ V časti **Testovať → SKTorrent Online** je prepínač predvolene zapnutý. P
 
 Pri dostupných výsledkoch FS alebo WS doplnok na SKT nečaká, okrem návratu k poslednému SKT (limit 1,7 s od začiatku). Pri prázdnom zozname je limit 4,5 s od začiatku. Oneskorený výsledok sa môže využiť pri ďalšom hľadaní do 90 s. Zoznam sa odovzdáva naraz. Rovnaké ID alebo URL SKT sa zobrazí raz. Pri rôznych názvoch bez spoločného odtlačku sa nedá spoľahlivo potvrdiť totožnosť obsahu.
 
+Vo V12.19 pri HTTP 404 na detaile zopakuje SKT vyhľadávanie raz. Nový odkaz otvorí iba pri rovnakom ID, názve a dĺžke. Dočasná anonymná relácia AVS sa použije na pôvodnom serveri aj pri overení veľkosti a prehrávaní. Doplnok ju neukladá na disk. Na iné servery túto cookie neposiela.
+
+V **Testovať → Diagnostika** stlač OK. Samostatný test na TV vyhľadá Elf (2003) a overí čítanie začiatku MP4 bez záznamu do histórie. SKT OK potvrdzuje prístup k dátam. Dekódovanie obrazu a zvuku overí až prehrávač.
+
 **Testovať → Diagnostika** uvádza stav SKT pri odovzdaní výsledkov. Pri skúške 27. 12. 2026 fungovalo vyhľadanie titulu, ale otvorenie detailov vracalo HTTP 404. Vtedy doplnok položku vynechá. Prehrávanie SKT na fyzickej TV zatiaľ nie je potvrdené.
 
-## Ako V12.18 vyberá zdroje
+## Ako V12.19 vyberá zdroje
 
 Pri filme Lucy Shimmers and the Prince of Peace sa vynechá chybne pomenovaný súbor FastShare s ID 34714413 a veľkosťou 434389092 bajtov. Ostatné kópie sa posudzujú bežným spôsobom.
 
@@ -56,7 +60,7 @@ Preklady sa načítavajú súbežne s hľadaním. Po nájdení aspoň štyroch k
 
 Verejné odpovede z vyhľadávania sa uchovávajú v pamäti najviac dve minúty, preklady najviac šesť hodín. Vypnutie zdrojov vymaže tieto vyrovnávacie pamäte. Doplnenie prekladov na pozadí samotné nespúšťa overovanie stôp ani prehrávanie.
 
-V12.18 prehľadáva pripojené služby súbežne. Po overení dostupnosti a filtrovaní zlučuje aj kópie z rôznych služieb. Ak sú k dispozícii oba odtlačky SHA-256, musia sa spolu s počtom bajtov zhodovať. Inak porovná celý normalizovaný názov vrátane prípony a presný počet bajtov. Rozpor v známych dĺžkach, rozlíšení, video kodeku, HDR alebo porovnávaných stopách bráni zlúčeniu. Pri chýbajúcich údajoch je zhoda odhad. Doplnok kvôli porovnaniu nesťahuje video. Na konci riadka s technickými údajmi uvádza každú službu raz (🔵 FS, 🟠 WS, 🟢 SKT). Prehráva z prvej uvedenej služby, pričom uprednostní naposledy prehrávaný zdroj daného titulu či epizódy.
+V12.19 prehľadáva pripojené služby súbežne. Po overení dostupnosti a filtrovaní zlučuje aj kópie z rôznych služieb. Ak sú k dispozícii oba odtlačky SHA-256, musia sa spolu s počtom bajtov zhodovať. Inak porovná celý normalizovaný názov vrátane prípony a presný počet bajtov. Rozpor v známych dĺžkach, rozlíšení, video kodeku, HDR alebo porovnávaných stopách bráni zlúčeniu. Pri chýbajúcich údajoch je zhoda odhad. Doplnok kvôli porovnaniu nesťahuje video. Na konci riadka s technickými údajmi uvádza každú službu raz (🔵 FS, 🟠 WS, 🟢 SKT). Prehráva z prvej uvedenej služby, pričom uprednostní naposledy prehrávaný zdroj daného titulu či epizódy.
 
 ## Stopy a zobrazenie
 
@@ -64,7 +68,7 @@ Na TV otvor **Testovať → Stopy a zobrazenie**. Zmena sa prejaví pri novom vy
 
 Variant C zobrazí rozlíšenie, HDR a video kodek podľa dostupnosti, na samostatnom druhom riadku zvukové stopy s kanálmi, ďalej titulky a potom veľkosť, dátový tok a dĺžku. Prepínač **Formát a FPS** pridá samostatný riadok s dostupnými údajmi. Predvolene je vypnutý. Položky **Zvukové kodeky** a **Názov súboru** sa prepínajú samostatne tlačidlom OK. Vpravo uvidíš náhľad na ukážkovom súbore. Pri aktualizácii sa prevezme doterajšia voľba zobrazenia názvu súboru.
 
-V12.18 používa priamo textové údaje o obraze bez spúšťania odznakov Fusion. Pôvodný balík zostáva dostupný pre staršie verzie. Nastavenia samotného Nuvia doplnok nemení.
+V12.19 používa priamo textové údaje o obraze bez spúšťania odznakov Fusion. Pôvodný balík zostáva dostupný pre staršie verzie. Nastavenia samotného Nuvia doplnok nemení.
 
 Prvé štyri verejné detaily sa môžu načítať už počas čakania na preklady. Čakanie na prioritné detaily sa počíta od zadania požiadavky vrátane času, ktorý sa prekrýva s vyhľadávaním. Po prvej užitočnej odpovedi býva rezerva na ďalšie prioritné údaje 180 ms, na posledný zdroj 600 ms. Pre povinné overenie dĺžky platí samostatný limit. Pomalšie zdroje zostávajú v zozname s dostupnými údajmi. Chýbajúce údaje sa môžu objaviť po obnovení. Platené kontroly hlavičiek sa začnú až po výbere kandidátov.
 
@@ -86,7 +90,7 @@ Kontrola hlavičky prečíta najviac päť blokov po 32 KiB na súbor, iba ak se
 
 ## Posledný zdroj
 
-Po obnovení zoznamu sa **🟢 NAPOSLEDY** zaradí na prvé miesto v spoločnom zozname, pokiaľ je súbor stále medzi zhodami a prejde filtrami. Nuvio môže výsledky ďalej triediť. V12.18 spočíta aj kratšie prenosy tej istej karty do 1 MiB. Po prestávke dlhšej ako 30 sekúnd sa neúplné počítadlo vynuluje. Ide o odhad začatia prehrávania. Väčšie prednačítanie sa môže započítať. Otvorenie zoznamu a overenie hlavičiek samy záznam nevytvoria.
+Po obnovení zoznamu sa **🟢 NAPOSLEDY** zaradí na prvé miesto v spoločnom zozname, pokiaľ je súbor stále medzi zhodami a prejde filtrami. Nuvio môže výsledky ďalej triediť. V12.19 spočíta aj kratšie prenosy tej istej karty do 1 MiB. Po prestávke dlhšej ako 30 sekúnd sa neúplné počítadlo vynuluje. Ide o odhad začatia prehrávania. Väčšie prednačítanie sa môže započítať. Otvorenie zoznamu a overenie hlavičiek samy záznam nevytvoria.
 
 Ak chýba posledný súbor a ešte prebieha hľadanie, doplnok počká najviac 1,7 s od prvých výsledkov v rámci pôvodného limitu. Ak Nuvio využije uložený zoznam, obnov zdroje kruhovou šípkou. V časti **Testovať → Diagnostika** stav C7 uvádza, či pri poslednom hľadaní chýbal záznam, či súbor nebol medzi výsledkami alebo či bol prvý.
 
@@ -124,7 +128,7 @@ ExoPlayer má nastavený cieľ 4,5 s na štarte a 8,5 s po prerušení, načíta
 - Údaje z file_info sú informatívne. Webshare nepotvrdzuje úplnosť zoznamu zvuku, samotný detail preto nespôsobí skrytie RU/UA. Pri chýbajúcom roku filmu sa vyžaduje overenie dĺžky. Režim Rýchlo preto môže ponúknuť menej výsledkov.
 - Pre prihlásenie Webshare sa používajú upravené triedy Md5Crypt a B64 z Apache Commons Codec 1.17.1. Licencia a oznámenie sú v third-party/codec a v balíku CS3.
 - Na prehrávanie z FastShare sa vyžaduje relácia FASTSHARE platná pre dátové servery na fastshare.cloud. Pri aktualizácii ostáva rovnaké úložisko relácie a nastavení.
-- V12.18 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
+- V12.19 ukladá údaje relácie šifrované pomocou AES-GCM s kľúčom Android Keystore v rámci Nuvia. Neukladá heslo. Doplnky typu CS3 bežia v procese hostiteľskej aplikácie. Používaj iba dôveryhodné repozitáre. Pred odovzdaním TV boxu inej osobe vymaž reláciu.
 - QR kód otvorí dočasnú lokálnu stránku HTTP na štyri minúty. Stránka môže vyhľadávať, meniť filter a navrhnúť video. Prehratie vyžaduje potvrdenie na TV. Kód nesprístupňuje prihlasovací formulár, cookie ani adresy súborov cez lokálne rozhranie. Identifikátor testu a filter sa zdieľajú s V10.
 - V režime Testovať vidíš výsledky mobilného vyhľadávania aj pri zapnutom filtri. Pri príprave prehrávania sa overí zoznam stôp, ktorý poskytol prehrávač. S aktívnym filtrom sa video iba s RU a/alebo UA zvukom zastaví. Ďalší alebo neznámy jazyk video ponechá. Na načítanie stôp sa už môžu preniesť dáta.
 - Prihlásenie, Android Keystore, obraz, zvuk a posun treba potvrdiť na skutočnom zariadení. Hlásenie „Relácia uložená“ potvrdzuje lokálny záznam, nie jeho platnosť na serveri.
