@@ -109,6 +109,7 @@ final class Details {
         private final Access access;
         private final PageReader reader;
         private final Map<String,FutureTask<Void>> scheduled=new HashMap<>();
+        private final Map<String,Long> submitted=new HashMap<>();
         Batch(Access a){this(a,Details::publicPage);}
         Batch(Access a,PageReader r){access=a;reader=r;}
         private void page(Cards.Pick p,long until){
@@ -117,6 +118,7 @@ final class Details {
             FutureTask<Void> job=new FutureTask<Void>(()->read(p,false,access,until,reader)){
                 protected void done(){synchronized(Batch.this){Batch.this.notifyAll();}}
             };
+            submitted.put(id,System.nanoTime());
             scheduled.put(id,job);
             try{pages.execute(job);}catch(RejectedExecutionException e){job.cancel(false);}
         }
@@ -134,18 +136,19 @@ final class Details {
         private synchronized boolean awaitPages(List<Cards.Pick> priority,long deadline){
             long usefulAt=0;
             while(true){
-                boolean pending=false,lastPending=false,useful=false;
+                boolean pending=false,lastPending=false,useful=false,required=false;
                 for(Cards.Pick p:priority){
                     boolean waiting=pending(p);
                     pending|=waiting;
                     lastPending|=waiting&&p.last;
+                    required|=waiting&&p.needsDuration;
                     useful|=known(p,false)!=null;
                 }
                 if(!pending)return true;
                 long now=System.nanoTime();
                 if(useful&&usefulAt==0)usefulAt=now;
-                long cutoff=usefulAt==0?deadline:
-                    Math.min(deadline,usefulAt+TimeUnit.MILLISECONDS.toNanos(lastPending?700:350));
+                long cutoff=required||usefulAt==0?deadline:
+                    Math.min(deadline,usefulAt+TimeUnit.MILLISECONDS.toNanos(lastPending?600:180));
                 if(now>=cutoff)return false;
                 try{TimeUnit.NANOSECONDS.timedWait(this,cutoff-now);}
                 catch(InterruptedException ex){Thread.currentThread().interrupt();return false;}
@@ -177,12 +180,21 @@ final class Details {
                 }
                 for(Cards.Pick p:priority)page(p,until);
                 for(Cards.Pick p:secondary)page(p,until);
-                long paidDeadline=start+TimeUnit.MILLISECONDS.toNanos(4300);
-                if(awaitPages(priority,start+TimeUnit.MILLISECONDS.toNanos(2400))){
+                // Public details can already have been running during provider search.
+                // Budget from submission, with a separate allowance for identity checks.
+                long publicDeadline=start;
+                for(Cards.Pick p:priority){
+                    Long began=submitted.get(key(p,false));
+                    if(began==null||!pending(p))continue;
+                    long allowance=p.needsDuration?2400:p.last?1700:1250;
+                    publicDeadline=Math.max(publicDeadline,began+TimeUnit.MILLISECONDS.toNanos(allowance));
+                }
+                long paidDeadline=start+TimeUnit.MILLISECONDS.toNanos(2800);
+                if(awaitPages(priority,publicDeadline)){
                     List<Future<?>> tail=new ArrayList<>();
                     for(Cards.Pick p:secondary)if(pending(p))tail.add(scheduled.get(key(p,false)));
                     long secondaryDeadline=Math.min(start+TimeUnit.MILLISECONDS.toNanos(1250),
-                        System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(200));
+                        System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(90));
                     await(tail,secondaryDeadline);
                 }
                 await(paid,paidDeadline);

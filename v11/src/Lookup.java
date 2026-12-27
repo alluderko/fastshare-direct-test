@@ -142,6 +142,7 @@ final class Lookup {
         List<String> raw=new ArrayList<>(),wsRaw=new ArrayList<>();
         List<Cards.Pick> result=Collections.emptyList();
         boolean dirty=false,expanded=false;
+        int scheduledNames=0;
         while(true){
             if(version!=generation)return Collections.emptyList();
             for(Iterator<Job<List<String>>> it=translations.iterator();it.hasNext();){
@@ -156,10 +157,13 @@ final class Lookup {
                 }
                 dirty=true;
             }
-            for(String s:t.names.values()){
-                // Keep one slot for non-canonical releases, even with multiple translations.
-                if(show&&work.terms.size()>=3)break;
-                add(work,t.query(s));
+            if(t.names.size()!=scheduledNames){
+                scheduledNames=t.names.size();
+                for(String s:t.names.values()){
+                    // Keep one slot for non-canonical releases, even with multiple translations.
+                    if(show&&work.terms.size()>=3)break;
+                    add(work,t.query(s));
+                }
             }
             for(Job<String> job:work.values())if(job.isDone()&&read.add(job)){
                 if(job.value()!=null){(work.webJobs.contains(job)?wsRaw:raw).add(job.value());dirty=true;}
@@ -173,9 +177,11 @@ final class Lookup {
                     early=null;
                 }
                 if(!result.isEmpty()){
-                    // Allow late translated matches only when a previous file is still missing.
+                    // A tentative yearless Webshare hit must not crowd out a confirmed match.
                     boolean waiting=seekLast&&!result.get(0).last;
-                    long grace=waiting?1700:fast&&web&&(raw.isEmpty()||wsRaw.isEmpty())?1100:result.size()>=4?400:950;
+                    boolean both=fast&&web&&(raw.isEmpty()||wsRaw.isEmpty());
+                    boolean confirmed=result.stream().anyMatch(p->!p.needsDuration);
+                    long grace=waiting?1700:!confirmed?1100:both?700:result.size()>=4?200:500;
                     cutoff=Math.min(cutoff,now+MILLISECONDS.toNanos(grace));
                 }
             }

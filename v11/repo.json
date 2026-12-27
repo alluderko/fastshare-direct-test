@@ -1,6 +1,6 @@
 {
-  "name": "NuvioCine V12.14",
-  "description": "V12.14 · Webshare spracuje až 200 videí na jedno vyhľadanie.",
+  "name": "NuvioCine V12.15",
+  "description": "V12.15 · Kratšie čakanie na pomalé služby a detaily zdrojov.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

@@ -65,6 +65,24 @@ final class MetadataChecks {
             callers.shutdownNow();
         }
     }
+    private static void overlapBudget()throws Exception{
+        Cards.Pick stalled=preview("overlap");
+        CountDownLatch release=new CountDownLatch(1),began=new CountDownLatch(1);
+        Details.Batch batch=new Details.Batch(new Details.Access(){
+            public String session(){throw new AssertionError();}
+            public int mode(){return 1;}
+        },(pick,until)->{began.countDown();release.await();return null;});
+        ExecutorService callers=Executors.newSingleThreadExecutor();
+        try{
+            List<Cards.Pick> picks=Collections.singletonList(stalled);
+            batch.startPages(picks);
+            check(began.await(2,TimeUnit.SECONDS));
+            Thread.sleep(800);
+            List<Cards.Pick> result=callers.submit(()->batch.finish(picks,true,false,false))
+                .get(1000,TimeUnit.MILLISECONDS);
+            check(result.size()==1&&result.get(0)==stalled);
+        }finally{release.countDown();callers.shutdownNow();}
+    }
     static void run()throws Exception{
         String html="<div class=\"vf-resdur\"><b>Audio stopy:</b> slk, anglicky<br><b>Titulky:</b> česky<br></div>"+
             "<b>Video:</b><br>Kodek: H.265 / HEVC<br>Bitrate: 3500 kbps<br>Počet snímků za vteřinu: 24<br>"+
@@ -144,6 +162,7 @@ final class MetadataChecks {
             public int mode(){return 0;}
         }).finish(Arrays.asList(p),true,false,false).size()==1);
         publicPageWait();
+        overlapBudget();
         System.out.println("Metadata, languages, range boundaries, malformed data and opt-out checks OK");
     }
 }
