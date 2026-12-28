@@ -19,7 +19,7 @@ final class Titles {
     static synchronized void remember(int id, Integer season, Integer episode, String title){
         if(id<=0||season==null||episode==null||title==null||title.length()>150)return;
         String key=Cards.norm(title);
-        if(key.length()<5||key.matches("(?:episode|epizoda|diel|cast) [0-9]+"))return;
+        if(key.length()<4||key.matches("(?:episode|epizoda|diel|cast) [0-9]+"))return;
         if(!episodes.containsKey(id)){
             if(episodes.size()>=8)episodes.remove(episodes.keySet().iterator().next());
             episodes.put(id,new HashMap<>());
@@ -30,6 +30,10 @@ final class Titles {
             String old=titles.get(key);
             titles.put(key,old==null||old.equals(code)?code:"");
         }
+    }
+    static synchronized boolean ambiguous(Cards.Target t,String story){
+        Map<String,String> names=episodes.get(t.id);
+        return names!=null&&"".equals(names.get(story));
     }
     static synchronized boolean conflict(Cards.Target t,String tail){
         Map<String,String> names=episodes.get(t.id);

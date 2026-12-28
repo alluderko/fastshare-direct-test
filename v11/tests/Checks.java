@@ -9,6 +9,7 @@ public final class Checks {
         StreamChecks.run();
         CardChecks.run();
         MatchingChecks.run();
+        StoryChecks.run();
         WebshareChecks.run();
         MetadataChecks.run();
         CopyChecks.run();

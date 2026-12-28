@@ -62,7 +62,11 @@ final class Cards {
             id=a.optInt(6,0);airYear=a.optInt(8,0);titleMs=a.optLong(9,-1);
             alias(title);episodeName(a.optString(7,""));
             if(episode<0)alias(EpisodeEdit.alternate(title));
-            else AnimatedBean.aliases(this);
+            else {
+                // SK/CZ releases often spell an ampersand as a conjunction.
+                if(title.contains("&"))alias(title.replaceAll("(?<=\\p{L}) *& *(?=\\p{L})"," a "));
+                AnimatedBean.aliases(this);
+            }
             if(key.isEmpty()||title.length()>140||season< -1||episode< -1||(season<0)!=(episode<0))
                 throw new IllegalArgumentException();
         }
@@ -252,6 +256,12 @@ final class Cards {
             // A yearless film can only be offered after file_info confirms its runtime.
             boolean needsDuration=match==null&&ws&&seconds==0&&target.episode<0&&target.minutes>0;
             if(needsDuration)match=Match.identify(target,stem,60L*target.minutes);
+            // Some listings omit runtime. Admit exact story names provisionally,
+            // then require an independent length from file_info before display.
+            if(match==null&&ws&&seconds==0&&target.episode>0&&target.minutes>0&&!EP.matcher(stem).find()){
+                match=EpisodeEdit.story(target,stem,60L*target.minutes);
+                needsDuration=match!=null;
+            }
             if(match==null)continue;
             String res=f.optString("resolution","").replace("coded_","");
             Matcher m=RES.matcher(res);

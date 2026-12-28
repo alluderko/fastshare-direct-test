@@ -84,6 +84,12 @@ final class Lookup {
             work.put("ws:"+key,job);work.webJobs.add(job);
         }
     }
+    private void expand(Work work,Cards.Target target){
+        for(Map.Entry<String,String> alias:target.names.entrySet()){
+            if(!alias.getKey().equals(target.key)){add(work,alias.getValue());break;}
+        }
+        add(work,target.title);
+    }
     // A slow title page must not delay a usable list. Continue only the
     // outstanding public queries, never playback or paid header checks.
     private void finishLater(Cards.Target t,List<Job<List<String>>> pending,Job<List<String>> episode,
@@ -188,7 +194,7 @@ final class Lookup {
             // Do not wait for a slow episode translation before the title-only search.
             if(show&&!expanded&&result.isEmpty()&&read.size()==work.size()&&
                 translations.size()==1&&translations.get(0)==episodeJob){
-                add(work,t.title);
+                expand(work,t);
             }
             if(finished||now>=cutoff){
                 if(!result.isEmpty()||!show||now>=limit||work.terms.size()>=4||expanded){
@@ -196,8 +202,7 @@ final class Lookup {
                     return result;
                 }
                 expanded=true;
-                for(String s:t.names.values())if(!Cards.norm(s).equals(t.key)){add(work,s);break;}
-                add(work,t.title);
+                expand(work,t);
                 cutoff=limit;
                 if(read.size()==work.size())return result;
             }

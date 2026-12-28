@@ -50,7 +50,7 @@ final class EpisodeEdit {
         if(head.isEmpty()||clean.length()<=head.length())return null;
         String tail=clean.substring(head.length()+1).replaceFirst("^[0-9]{1,3} +","");
         for(String story:t.episodeNames){
-            if(story.length()<5||story.matches("[0-9 ]+")||Titles.conflict(t,story))continue;
+            if(story.length()<4||story.matches("[0-9 ]+")||Titles.conflict(t,story)||Titles.ambiguous(t,story))continue;
             String name=story.replace(" s ","s ");
             if(tail.equals(story)||tail.equals(name))return new Match(55," ");
         }

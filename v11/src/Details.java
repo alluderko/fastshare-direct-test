@@ -166,10 +166,12 @@ final class Details {
                     probed=new ArrayList<>();
                 List<Future<?>> paid=new ArrayList<>();
                 ordered.sort(Comparator.comparing(p->!p.last));
+                boolean confirmed=picks.stream().anyMatch(p->!p.needsDuration);
                 int index=0;
                 for(Cards.Pick p:ordered){
                     boolean probe=!p.video.webshare()&&mode==2&&probed.size()<4&&p.ext.matches("MKV|WEBM|MP4|MOV|M4V");
-                    (index++<4||p.last||probe?priority:secondary).add(p);
+                    boolean optionalStory=confirmed&&p.needsDuration&&!p.episode.isEmpty()&&!p.last;
+                    (!optionalStory&&(index++<4||p.last||probe)?priority:secondary).add(p);
                     if(probe){
                         probed.add(p);
                         if(cached(key(p,true))==null){
