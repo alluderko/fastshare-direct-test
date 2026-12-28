@@ -1,6 +1,6 @@
 {
   "name": "NuvioCine",
-  "description": "V12.20 · Seriály · presnejšie párovanie názvov epizód a overenie dĺžky na Webshare.",
+  "description": "V12.21 · Číslo verzie je opäť viditeľné v názve doplnku aj na kartách zdrojov.",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/plugins.json"

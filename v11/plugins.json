@@ -1,9 +1,9 @@
 [
   {
-    "name": "NuvioCine",
+    "name": "NuvioCine V12.21",
     "internalName": "FastShareDirectV11",
-    "version": 140,
-    "description": "V12.20 · Seriály · presnejšie párovanie názvov epizód a overenie dĺžky na Webshare.",
+    "version": 141,
+    "description": "V12.21 · Číslo verzie je opäť viditeľné v názve doplnku aj na kartách zdrojov.",
     "status": 1,
     "apiVersion": 1,
     "authors": [
@@ -13,7 +13,7 @@
       "Movie",
       "TvSeries"
     ],
-    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.20.cs3",
-    "fileSize": 119508
+    "url": "https://raw.githubusercontent.com/alluderko/fastshare-direct-test/main/v11/FastShareDirect-v12.21.cs3",
+    "fileSize": 119583
   }
 ]
